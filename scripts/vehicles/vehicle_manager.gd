@@ -1,9 +1,6 @@
 extends Node
 class_name VehicleManager
 
-## Держит список машин, регистрирует их в группе, связывает HUD.
-## Вешается на Main.
-
 @export var hud_vehicle_path: NodePath
 var _hud: HudVehicle = null
 
@@ -26,16 +23,15 @@ func _register_vehicle(v: Vehicle) -> void:
 	v.exited.connect(_on_vehicle_exited)
 
 func _on_vehicle_entered(player: Node3D) -> void:
-	var v := get_tree().get_first_node_in_group("vehicle")
 	player.add_to_group("vehicle_driver")
-	var seat := _find_vehicle_of(player)
-	if seat:
-		seat.add_to_group("vehicle_driver")
+	var v := _find_vehicle_of()
+	if v:
+		v.add_to_group("vehicle_driver")
 
 func _on_vehicle_exited(player: Node3D) -> void:
 	player.remove_from_group("vehicle_driver")
 
-func _find_vehicle_of(_player: Node3D) -> Vehicle:
+func _find_vehicle_of() -> Vehicle:
 	for v in get_tree().get_nodes_in_group("vehicle"):
 		if v is Vehicle and (v as Vehicle).driver != null:
 			return v as Vehicle
