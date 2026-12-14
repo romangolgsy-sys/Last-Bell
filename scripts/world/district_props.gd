@@ -1,10 +1,6 @@
 extends Node3D
 class_name DistrictProps
 
-## Расставляет двери-руки и порталы в интерьеры по районам.
-## Вызывается из DistrictManager после генерации зданий.
-## Проходит по зданиям-кубам, ставит AutoDoor у первых этажей, порталы в магазины.
-
 @export var spawn_portals_chance: float = 0.35
 @export var door_chance: float = 0.5
 @export var portal_targets: Array = [
@@ -23,7 +19,6 @@ func populate(generator: Node3D, district: DistrictData) -> void:
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(district.id + "_props")
-	var markers := generator.get_node_or_null("Markers")
 	for b in buildings_root.get_children():
 		if not (b is StaticBody3D):
 			continue
@@ -34,11 +29,11 @@ func populate(generator: Node3D, district: DistrictData) -> void:
 		var size: Vector3 = (col.shape as BoxShape3D).size
 		var front := body.global_position + Vector3(0, 0, size.z * 0.5)
 		if rng.randf() < door_chance:
-			_place_door(b, front, size)
+			_place_door(body, front, size)
 		if rng.randf() < spawn_portals_chance:
-			_place_portal(b, front, rng)
+			_place_portal(body, front, rng)
 
-func _place_door(body: StaticBody3D, world_pos: Vector3, size: Vector3) -> void:
+func _place_door(body: StaticBody3D, _world_pos: Vector3, size: Vector3) -> void:
 	var door := Node3D.new()
 	door.set_script(load("res://scripts/interaction/door_with_hand.gd"))
 	door.name = "DoorHand"
@@ -48,15 +43,15 @@ func _place_door(body: StaticBody3D, world_pos: Vector3, size: Vector3) -> void:
 func _place_portal(body: StaticBody3D, _world_pos: Vector3, rng: RandomNumberGenerator) -> void:
 	var idx := rng.randi() % portal_targets.size()
 	var scene_path: String = portal_targets[idx]
-	var zone := Interactable.new()
+	var zone := Area3D.new()
 	zone.collision_layer = 4
 	zone.collision_mask = 0
 	zone.monitoring = false
 	zone.monitorable = true
-	zone.prompt = "Войти"
+	zone.set_script(load("res://scripts/interaction/interior_portal.gd"))
 	zone.set("target_scene", scene_path)
 	zone.set("target_spawn", "Entry")
-	zone.set_script(load("res://scripts/interaction/interior_portal.gd"))
+	zone.set("prompt", "Войти")
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(1.2, 2.0, 0.4)
