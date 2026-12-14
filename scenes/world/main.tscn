@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/day_night_cycle.gd" id="2"]
@@ -10,6 +10,10 @@
 [ext_resource type="Script" path="res://scripts/npc/npc_spawner.gd" id="8"]
 [ext_resource type="Script" path="res://scripts/npc/police_dispatch.gd" id="9"]
 [ext_resource type="Script" path="res://scripts/ui/hud_wanted.gd" id="10"]
+[ext_resource type="Script" path="res://scripts/vehicles/vehicle.gd" id="11"]
+[ext_resource type="Script" path="res://scripts/vehicles/vehicle_manager.gd" id="12"]
+[ext_resource type="Script" path="res://scripts/ui/hud_vehicle.gd" id="13"]
+[ext_resource type="Script" path="res://scripts/vehicles/fuel_station.gd" id="14"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.32, 0.53, 0.78, 1)
@@ -51,6 +55,18 @@ size = Vector3(0.3, 0.4, 0.4)
 
 [sub_resource type="BoxMesh" id="gun_mesh"]
 size = Vector3(0.3, 0.4, 0.4)
+
+[sub_resource type="BoxShape3D" id="body_shape"]
+size = Vector3(1.9, 1.2, 4.2)
+
+[sub_resource type="BoxMesh" id="body_mesh"]
+size = Vector3(1.9, 1.2, 4.2)
+
+[sub_resource type="BoxShape3D" id="fuel_shape"]
+size = Vector3(2.5, 3.0, 2.5)
+
+[sub_resource type="BoxMesh" id="fuel_mesh"]
+size = Vector3(2.5, 3.0, 2.5)
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1")
@@ -149,14 +165,69 @@ shape = SubResource("gun_shape")
 
 [node name="NpcSpawner" type="Node3D" parent="."]
 script = ExtResource("8")
-npc_scene = null
 count = 12
 spawn_radius = 32.0
 
 [node name="PoliceDispatch" type="Node3D" parent="."]
 script = ExtResource("9")
-officer_scene = null
 max_officers = 6
+
+[node name="Vehicle" type="VehicleBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.5, -6)
+collision_layer = 1
+collision_mask = 1
+script = ExtResource("11")
+
+[node name="BodyCol" type="CollisionShape3D" parent="Vehicle"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+shape = SubResource("body_shape")
+
+[node name="BodyMesh" type="MeshInstance3D" parent="Vehicle"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+mesh = SubResource("body_mesh")
+
+[node name="WheelFL" type="VehicleWheel3D" parent="Vehicle"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 0.35, 1.4)
+use_as_traction = true
+use_as_steering = true
+
+[node name="WheelFR" type="VehicleWheel3D" parent="Vehicle"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 0.35, 1.4)
+use_as_traction = true
+use_as_steering = true
+
+[node name="WheelRL" type="VehicleWheel3D" parent="Vehicle"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 0.35, -1.4)
+use_as_traction = true
+
+[node name="WheelRR" type="VehicleWheel3D" parent="Vehicle"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 0.35, -1.4)
+use_as_traction = true
+
+[node name="VehicleCamera" type="Node" parent="Vehicle"]
+script = ExtResource("2")
+vehicle = NodePath("..")
+player_path = NodePath("../../..")
+
+[node name="FuelStation" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 1.5, -12)
+
+[node name="Mesh" type="MeshInstance3D" parent="FuelStation"]
+mesh = SubResource("fuel_mesh")
+
+[node name="InteractZone" type="Area3D" parent="FuelStation"]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+monitorable = true
+script = ExtResource("14")
+
+[node name="Col" type="CollisionShape3D" parent="FuelStation/InteractZone"]
+shape = SubResource("fuel_shape")
+
+[node name="VehicleManager" type="Node" parent="."]
+script = ExtResource("12")
+hud_vehicle_path = NodePath("../HUD/VehicleHUD")
 
 [node name="StreetLights" type="Node3D" parent="."]
 
@@ -257,3 +328,41 @@ mouse_filter = 2
 script = ExtResource("10")
 
 [node name="Stars" type="Node" parent="HUD/WantedPanel"]
+
+[node name="VehicleHUD" type="Control" parent="HUD"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -260.0
+offset_top = -160.0
+offset_right = -12.0
+offset_bottom = -12.0
+mouse_filter = 2
+script = ExtResource("13")
+
+[node name="SpeedLabel" type="Label" parent="HUD/VehicleHUD"]
+offset_left = 60.0
+offset_top = 0.0
+offset_right = 248.0
+offset_bottom = 40.0
+theme_override_font_sizes/font_size = 28
+text = "0 км/ч"
+horizontal_alignment = 2
+
+[node name="FuelBar" type="ProgressBar" parent="HUD/VehicleHUD"]
+offset_left = 60.0
+offset_top = 52.0
+offset_right = 248.0
+offset_bottom = 68.0
+value = 100.0
+show_percentage = false
+
+[node name="TempBar" type="ProgressBar" parent="HUD/VehicleHUD"]
+offset_left = 60.0
+offset_top = 76.0
+offset_right = 248.0
+offset_bottom = 92.0
+value = 60.0
+show_percentage = false
