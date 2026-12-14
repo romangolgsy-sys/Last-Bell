@@ -1,19 +1,17 @@
 extends Node
 class_name MaterialSetup
 
-## Настраивает материалы зданий/земли/дорог после генерации районов.
-## Ищет MeshInstance3D в Buildings и вешает PBR-материал по району.
-## Если текстур нет — цвет остаётся, roughness/metalness донастраиваются.
+## После генерации районов настраивает материалы зданий/дорог.
+## Если текстуры есть в assets/textures/ — вешает их, если нет — только цвет/шероховатость.
 
-@export var enable_pbr: bool = true
 @export var building_roughness: float = 0.85
 @export var building_metallic: float = 0.1
-@export var ground_roughness: float = 0.95
 @export var road_roughness: float = 0.9
+@export var concrete_diffuse_path: String = "res://assets/textures/concrete_diffuse.png"
+@export var concrete_normal_path: String = "res://assets/textures/concrete_normal.png"
+@export var asphalt_diffuse_path: String = "res://assets/textures/asphalt_diffuse.png"
 
 func _ready() -> void:
-	if not enable_pbr:
-		return
 	call_deferred("_apply_all")
 
 func _apply_all() -> void:
@@ -38,10 +36,16 @@ func _apply_buildings(gen: WorldGenerator, d: DistrictData) -> void:
 			if c is MeshInstance3D:
 				var mi := c as MeshInstance3D
 				if mi.material_override is StandardMaterial3D:
-					var mat := (mi.material_override as StandardMaterial3D)
+					var mat := mi.material_override as StandardMaterial3D
 					mat.roughness = building_roughness
 					mat.metallic = building_metallic
-					mat.albedo_color = _district_color(d)
+					if ResourceLoader.exists(concrete_diffuse_path):
+						mat.albedo_texture = load(concrete_diffuse_path) as Texture2D
+					if ResourceLoader.exists(concrete_normal_path):
+						mat.normal_enabled = true
+						mat.normal_texture = load(concrete_normal_path) as Texture2D
+					else:
+						mat.albedo_color = _district_color(d)
 
 func _district_color(d: DistrictData) -> Color:
 	match d.kind:
@@ -51,7 +55,7 @@ func _district_color(d: DistrictData) -> Color:
 			return Color(0.42, 0.36, 0.3)
 		DistrictData.Kind.SPALNYA:
 			return Color(0.5, 0.48, 0.46)
-		DistrictData.Kind.SLUM:
+		DistrictData.Kind.SLUMS:
 			return Color(0.36, 0.3, 0.26)
 		DistrictData.Kind.RED_LIGHT:
 			return Color(0.5, 0.22, 0.34)
@@ -68,6 +72,9 @@ func _apply_roads(gen: WorldGenerator) -> void:
 		if c is MeshInstance3D:
 			var mi := c as MeshInstance3D
 			if mi.material_override is StandardMaterial3D:
-				var mat := (mi.material_override as StandardMaterial3D)
+				var mat := mi.material_override as StandardMaterial3D
 				mat.roughness = road_roughness
-				mat.albedo_color = Color(0.14, 0.14, 0.16)
+				if ResourceLoader.exists(asphalt_diffuse_path):
+					mat.albedo_texture = load(asphalt_diffuse_path) as Texture2D
+				else:
+					mat.albedo_color = Color(0.14, 0.14, 0.16)
