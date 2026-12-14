@@ -1,9 +1,6 @@
 extends Node
 class_name NetManager
 
-## Мультиплеер на ENet. До 4 игроков. Код комнаты — 6 цифр.
-## Хост создаёт сервер, клиенты подключаются. Синхронизация позиций игроков.
-
 signal room_created(code: String)
 signal room_joined()
 signal room_failed(reason: String)
@@ -27,9 +24,20 @@ var _local_player: Node3D = null
 var _remote_players: Dictionary = {}
 
 func _ready() -> void:
-	multiplayer.peer_connected.connect(_on_peer_connected)
-	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
-	multiplayer.server_disconnected.connect(_on_server_disconnected)
+	if multiplayer:
+		multiplayer.peer_connected.connect(_on_peer_connected)
+		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+		multiplayer.server_disconnected.connect(_on_server_disconnected)
+
+func _has_net_peer() -> bool:
+	if multiplayer == null:
+		return false
+	var p := multiplayer.multiplayer_peer
+	if p == null:
+		return false
+	if p is OfflineMultiplayerPeer:
+		return false
+	return true
 
 func host_game() -> void:
 	if _peer != null:
@@ -97,7 +105,7 @@ func is_active() -> bool:
 	return _peer != null
 
 func _process(delta: float) -> void:
-	if _peer == null:
+	if _peer == null or not _has_net_peer():
 		return
 	_send_timer -= delta
 	if _send_timer <= 0.0:
@@ -108,9 +116,7 @@ func set_local_player(p: Node3D) -> void:
 	_local_player = p
 
 func _send_local_state() -> void:
-	if _local_player == null:
-		return
-	if not is_instance_valid(_local_player):
+	if _local_player == null or not is_instance_valid(_local_player):
 		return
 	var state := {
 		"pos": _local_player.global_position,
