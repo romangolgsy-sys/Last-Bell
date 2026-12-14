@@ -8,9 +8,13 @@ const PLAYER_SCENE_PATH := "res://scenes/player/player.tscn"
 var player: Node3D = null
 var detector: InteractDetector = null
 var inventory: Inventory = null
+var weapon_holder: WeaponHolder = null
+var npc_spawner: NpcSpawner = null
 
 func _ready() -> void:
 	_spawn_player()
+	_wire_npc()
+	_wire_gunshots()
 	_bind_hud()
 
 func _spawn_player() -> void:
@@ -24,12 +28,27 @@ func _spawn_player() -> void:
 		push_error("WorldRoot: player.tscn не Node3D")
 		return
 	add_child(player)
+	player.add_to_group("player")
 	detector = player.get_node_or_null("InteractDetector") as InteractDetector
 	inventory = player.get_node_or_null("Inventory") as Inventory
+	weapon_holder = player.get_node_or_null("WeaponHolder") as WeaponHolder
 	var spawn := _find_spawn_marker(SceneRouter.spawn_point_name)
 	if spawn:
 		player.global_transform = spawn.global_transform
 	player_spawned.emit(player)
+
+func _wire_npc() -> void:
+	npc_spawner = find_child("NpcSpawner", true, false) as NpcSpawner
+
+func _wire_gunshots() -> void:
+	if weapon_holder == null:
+		return
+	if weapon_holder.has_signal("fired"):
+		weapon_holder.fired.connect(_on_gunshot_fired)
+
+func _on_gunshot_fired(hit_position: Vector3, _hit: bool) -> void:
+	if npc_spawner:
+		npc_spawner.notify_gunshot(player.global_position if player else hit_position)
 
 func _bind_hud() -> void:
 	if detector:
