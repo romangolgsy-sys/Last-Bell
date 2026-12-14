@@ -1,9 +1,7 @@
 extends Resource
 class_name ItemData
 
-## Описание предмета. Ресурс, шарится между инстансами.
-
-enum Kind { MISC, WEAPON, FOOD, TOOL, KEY }
+enum Kind { MISC, WEAPON, FOOD, TOOL, KEY, CLOTHING, MEDKIT }
 
 @export var id: String = "item"
 @export var display_name: String = "Предмет"
@@ -16,6 +14,8 @@ enum Kind { MISC, WEAPON, FOOD, TOOL, KEY }
 @export var mesh_size: Vector3 = Vector3(0.2, 0.2, 0.2)
 @export var mesh_color: Color = Color(0.6, 0.55, 0.4)
 @export var can_use: bool = false
+@export var use_effect: Dictionary = {}
+@export var color_override: Color = Color(0, 0, 0, 0)
 
 func _init() -> void:
 	pass
