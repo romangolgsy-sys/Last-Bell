@@ -58,6 +58,18 @@ signal landed(impact_speed: float)
 	"res://assets/audio/sfx/step_walk_3.wav"
 ]
 
+@export_group("Модель и анимации")
+@export var use_body_model: bool = true
+@export var body_model_paths: Array = [
+	"res://assets/models/characters/character_male.glb",
+	"res://assets/models/characters/character_female.glb"
+]
+@export var anim_idle: String = "Idle"
+@export var anim_walk: String = "Walking"
+@export var anim_run: String = "Running"
+@export var anim_jump: String = "Jump"
+@export var anim_slide: String = "Running"
+
 @onready var head: Node3D = $Head
 @onready var camera_rig: Node3D = $Head/CameraRig
 @onready var spring: SpringArm3D = $Head/CameraRig/SpringArm3D
@@ -87,6 +99,10 @@ var _last_velocity_y: float = 0.0
 var _was_on_floor: bool = true
 var _slope_tilt: float = 0.0
 var _footstep_streams: Array = []
+var _body_model: Node3D = null
+var _anim_ctrl: AnimationController = null
+var _last_anim: String = ""
+var _was_in_air: bool = false
 
 func _ready() -> void:
 	_stamina = stamina_max
@@ -97,6 +113,7 @@ func _ready() -> void:
 		collider.shape.height = stand_height
 		_apply_capsule(stand_height)
 	_load_footsteps()
+	_build_body_model()
 	_set_view_mode(false)
 
 func _load_footsteps() -> void:
@@ -106,6 +123,24 @@ func _load_footsteps() -> void:
 			var s := load(p) as AudioStream
 			if s:
 				_footstep_streams.append(s)
+
+func _build_body_model() -> void:
+	if not use_body_model:
+		return
+	for p in body_model_paths:
+		if ResourceLoader.exists(p):
+			var s := load(p) as PackedScene
+			if s:
+				var inst := s.instantiate()
+				var node := inst as Node3D
+				if node:
+					add_child(node)
+					_body_model = node
+					_anim_ctrl = AnimationController.new()
+					_anim_ctrl.name = "AnimController"
+					_anim_ctrl.auto_bind = true
+					add_child(_anim_ctrl)
+					return
 
 func _apply_capsule(height: float) -> void:
 	var capsule := collider.shape as CapsuleShape3D
@@ -136,6 +171,8 @@ func _set_view_mode(fps: bool) -> void:
 	_is_fps = fps
 	if spring:
 		spring.spring_length = fps_distance if fps else tps_distance
+	if _body_model:
+		_body_model.visible = not fps
 	view_mode_changed.emit(fps)
 
 func _physics_process(delta: float) -> void:
@@ -154,6 +191,7 @@ func _physics_process(delta: float) -> void:
 	_update_recoil(delta)
 	_update_head_bob(delta)
 	_update_footsteps(delta)
+	_update_animation()
 	_coyote_update()
 	_was_on_floor = is_on_floor()
 
@@ -351,6 +389,31 @@ func _play_footstep(loud: bool) -> void:
 	footstep_player.pitch_scale = randf_range(0.9, 1.1)
 	footstep_player.volume_db = -4.0 if loud else -10.0
 	footstep_player.play()
+
+func _update_animation() -> void:
+	if _anim_ctrl == null:
+		return
+	var on_floor := is_on_floor()
+	var speed := Vector3(velocity.x, 0.0, velocity.z).length()
+	var target := anim_idle
+	if not on_floor:
+		target = anim_jump
+	elif _is_sliding:
+		target = anim_slide
+	elif speed > sprint_speed * 0.9:
+		target = anim_run
+	elif speed > walk_speed * 0.6:
+		target = anim_run if speed > run_speed * 0.8 else anim_walk
+	if _is_crouching and speed > 0.5:
+		target = anim_walk
+	if target != _last_anim:
+		_last_anim = target
+		var spd := 1.0
+		if target == anim_run and speed > 0.1:
+			spd = clampf(speed / run_speed, 0.7, 1.4)
+		elif target == anim_walk and speed > 0.1:
+			spd = clampf(speed / walk_speed, 0.7, 1.3)
+		_anim_ctrl.play(target, 0.15, spd)
 
 func apply_recoil(kick: float, pitch_deg: float) -> void:
 	_camera_shake = maxf(_camera_shake, kick)
