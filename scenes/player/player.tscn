@@ -1,7 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/interaction/interact_detector.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/items/inventory.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/player/hand_holder.gd" id="4"]
 
 [sub_resource type="CapsuleShape3D" id="capsule"]
 radius = 0.35
@@ -36,6 +38,14 @@ fov = 75.0
 near = 0.05
 far = 400.0
 current = true
+
+[node name="HandHolder" type="Node3D" parent="."]
+script = ExtResource("4")
+camera_path = NodePath("../CameraRig/SpringArm3D/Camera3D")
+player_path = NodePath("..")
+
+[node name="Inventory" type="Node" parent="."]
+script = ExtResource("3")
 
 [node name="InteractDetector" type="Node" parent="."]
 script = ExtResource("2")
