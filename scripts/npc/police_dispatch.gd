@@ -1,15 +1,15 @@
 extends Node3D
 class_name PoliceDispatch
 
-## Слушает розыск. Спавнит копов по звёздам, раздаёт им activate().
-## При wanted=0 деактивирует и убирает.
-
 @export var officer_scene: PackedScene
 @export var spawn_radius_min: float = 20.0
-@export var spawn_radius_max: float = 30.0
-@export var max_officers: int = 6
+@export var spawn_radius_max: float = 32.0
+@export var max_officers: int = 12
+@export var respawn_delay: float = 4.0
 
 var _officers: Array[PoliceOfficer] = []
+var _pending: int = 0
+var _respawn_timer: float = 0.0
 
 func _ready() -> void:
 	if officer_scene == null:
@@ -18,11 +18,19 @@ func _ready() -> void:
 	_on_wanted_changed(Game.wanted_level)
 
 func _on_wanted_changed(level: int) -> void:
-	var want := clampi(level, 0, max_officers)
-	while _officers.size() < want:
-		_spawn_officer()
-	if level == 0:
+	if level <= 0:
 		_clear_all()
+		_pending = 0
+		return
+	var want := clampi(level * 2, 1, max_officers)
+	var alive := _alive_count()
+	_pending = max(0, want - alive)
+	_spawn_pending()
+
+func _spawn_pending() -> void:
+	while _pending > 0 and _alive_count() < max_officers:
+		_spawn_officer()
+		_pending -= 1
 
 func _spawn_officer() -> void:
 	if officer_scene == null:
@@ -38,7 +46,26 @@ func _spawn_officer() -> void:
 	off.position = center + Vector3(cos(angle) * r, 0.5, sin(angle) * r)
 	add_child(off)
 	off.activate()
+	off.died.connect(_on_officer_died)
 	_officers.append(off)
+
+func _on_officer_died(_o: PoliceOfficer) -> void:
+	_officers.erase(_o)
+	_pending = max(_pending, 1)
+	_respawn_timer = respawn_delay
+
+func _process(delta: float) -> void:
+	if _respawn_timer > 0.0:
+		_respawn_timer -= delta
+		if _respawn_timer <= 0.0 and Game.wanted_level > 0:
+			_spawn_pending()
+
+func _alive_count() -> int:
+	var n := 0
+	for o in _officers:
+		if is_instance_valid(o):
+			n += 1
+	return n
 
 func _clear_all() -> void:
 	for o in _officers:
