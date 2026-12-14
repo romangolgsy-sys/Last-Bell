@@ -1,13 +1,12 @@
 extends Node3D
 class_name DistrictManager
 
-## Держит все районы, генерирует их в сетке острова.
-## Спавн-точка игрока берётся из района spalnya по умолчанию.
-
-const DISTRICT_SCENE := preload("res://scripts/world/world_generator.gd")
+const WORLD_GEN_SCRIPT := preload("res://scripts/world/world_generator.gd")
+const PROPS_SCRIPT := preload("res://scripts/world/district_props.gd")
 
 var districts: Array[DistrictData] = []
 var generators: Dictionary = {}
+var props: Dictionary = {}
 
 func _ready() -> void:
 	_build_districts()
@@ -26,11 +25,16 @@ func _build_districts() -> void:
 		_make("embankment", "Набережная", DistrictData.Kind.EMBANKMENT, 6, 22.0, 4.0, 10.0, 0.5, 0.5, Color(0.34, 0.34, 0.32), Color(0.56, 0.52, 0.46), Vector3(170, 0, -170), 0.3, 8, 4),
 	]
 	for d in districts:
-		var gen: WorldGenerator = DISTRICT_SCENE.new()
+		var gen: WorldGenerator = WORLD_GEN_SCRIPT.new()
 		gen.name = "District_" + d.id
 		add_child(gen)
 		gen.generate(d, d.spawn_point)
+		var p: Node3D = PROPS_SCRIPT.new()
+		p.name = "Props_" + d.id
+		add_child(p)
+		p.populate(gen, d)
 		generators[d.id] = gen
+		props[d.id] = p
 
 func _make(id: String, name_ru: String, kind: DistrictData.Kind, grid: int, block: float,
 		min_h: float, max_h: float, fp: float, density: float, gcol: Color, bcol: Color,
@@ -64,5 +68,5 @@ func get_spawn_global(spawn_name: String) -> Vector3:
 		if spawn_name == "Spawn_" + d.id or spawn_name == d.id:
 			return d.spawn_point + Vector3(0, 0.5, 0)
 	if districts.size() > 0:
-		return districts[2].spawn_point + Vector3(0, 0.5, 0)  # spalnya
+		return districts[2].spawn_point + Vector3(0, 0.5, 0)
 	return Vector3(0, 0.5, 0)
