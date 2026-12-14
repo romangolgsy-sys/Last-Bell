@@ -12,6 +12,9 @@ signal died(officer: PoliceOfficer)
 @export var body_color: Color = Color(0.12, 0.2, 0.45)
 @export var cover_chance: float = 0.35
 @export var cover_search_radius: float = 12.0
+@export var model_paths: Array = [
+	"res://assets/models/characters/character_male.glb"
+]
 
 var health: float = 45.0
 var _target: Node3D = null
@@ -21,7 +24,8 @@ var _active: bool = false
 var _cover_position: Vector3
 var _has_cover: bool = false
 var _cover_timer: float = 0.0
-var _mesh: MeshInstance3D
+var _mesh: Node3D = null
+var _anim_ctrl: AnimationController = null
 
 func _ready() -> void:
 	health = max_health
@@ -37,16 +41,40 @@ func _build_body() -> void:
 	col.shape = cap
 	col.position.y = 0.9
 	add_child(col)
-	_mesh = MeshInstance3D.new()
+	for p in model_paths:
+		if ResourceLoader.exists(p):
+			var s := load(p) as PackedScene
+			if s:
+				var inst := s.instantiate()
+				var node := inst as Node3D
+				if node:
+					add_child(node)
+					_mesh = node
+					_attach_anim()
+					return
+	var mi := MeshInstance3D.new()
 	var mesh := CapsuleMesh.new()
 	mesh.radius = 0.34
 	mesh.height = 1.8
-	_mesh.mesh = mesh
-	_mesh.position.y = 0.9
+	mi.mesh = mesh
+	mi.position.y = 0.9
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = body_color
-	_mesh.material_override = mat
-	add_child(_mesh)
+	mi.material_override = mat
+	add_child(mi)
+	_mesh = mi
+
+func _attach_anim() -> void:
+	if _anim_ctrl:
+		return
+	_anim_ctrl = AnimationController.new()
+	_anim_ctrl.name = "AnimController"
+	_anim_ctrl.auto_bind = true
+	add_child(_anim_ctrl)
+
+func _play_anim(n: String) -> void:
+	if _anim_ctrl:
+		_anim_ctrl.play(n)
 
 func _physics_process(delta: float) -> void:
 	if not _active:
@@ -61,6 +89,7 @@ func _physics_process(delta: float) -> void:
 	var dist := global_position.distance_to(_target.global_position)
 	if dist > shoot_range:
 		_chase_target(delta)
+		_play_anim("Running")
 	else:
 		_engage(delta)
 	move_and_slide()
@@ -91,6 +120,7 @@ func _engage(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, 14.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 14.0 * delta)
+	_play_anim("Shooting")
 	if _shoot_cd <= 0.0 and global_position.distance_to(_target.global_position) <= shoot_range:
 		_shoot_cd = shoot_rate
 		_shoot_at(_target)
@@ -159,6 +189,4 @@ func _die() -> void:
 	set_physics_process(false)
 	Game.add_wanted(1)
 	died.emit(self)
-	if _mesh:
-		_mesh.rotation.x = deg_to_rad(90.0)
-		_mesh.position.y = 0.34
+	_play_anim("Death")
