@@ -1,0 +1,50 @@
+name: Build Godot Project
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - platform: windows
+            preset: "Windows Desktop"
+            artifact_name: shkolnik-windows
+            output: build/windows/shkolnik.exe
+          - platform: android
+            preset: "Android"
+            artifact_name: shkolnik-android
+            output: build/android/shkolnik.apk
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Create build dirs
+        run: mkdir -p build/windows build/android
+
+      - name: Import project
+        run: godot --headless --editor --quit --path . || true
+
+      - name: Export ${{ matrix.platform }}
+        run: |
+          godot --headless --path . --export-release "${{ matrix.preset }}" "${{ matrix.output }}"
+        continue-on-error: false
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: ${{ matrix.output }}
+          if-no-files-found: error
