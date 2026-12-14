@@ -1,9 +1,6 @@
 extends CharacterBody3D
 class_name PlayerController
 
-## Управление капсулой школьника. Камера-пружина от головы.
-## Клавиатура+мышь сейчас, виртуальный стик добавим отдельным узлом позже.
-
 @export var walk_speed: float = 4.2
 @export var run_speed: float = 6.5
 @export var sprint_speed: float = 8.8
@@ -27,6 +24,10 @@ var _pitch: float = 0.0
 var _is_crouching: bool = false
 var _camera_shake: float = 0.0
 var _was_on_floor: bool = true
+var _recoil_pitch_offset: float = 0.0
+var _recoil_pitch_velocity: float = 0.0
+var _recoil_yaw_offset: float = 0.0
+var _recoil_yaw_velocity: float = 0.0
 
 func _ready() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
@@ -50,6 +51,7 @@ func _physics_process(delta: float) -> void:
 	_handle_movement(delta)
 	move_and_slide()
 	_update_camera_shake(delta)
+	_update_recoil(delta)
 	_was_on_floor = is_on_floor()
 
 func _apply_gravity(delta: float) -> void:
@@ -109,6 +111,22 @@ func _update_camera_shake(delta: float) -> void:
 		)
 	else:
 		camera_rig.position = Vector3.ZERO
+
+func apply_recoil(kick: float, pitch_deg: float) -> void:
+	_camera_shake = maxf(_camera_shake, kick)
+	_recoil_pitch_velocity += deg_to_rad(pitch_deg) * 12.0
+	_recoil_yaw_velocity += randf_range(-0.6, 0.6) * deg_to_rad(pitch_deg) * 6.0
+
+func _update_recoil(delta: float) -> void:
+	var stiff := 180.0
+	var damp := 18.0
+	_recoil_pitch_velocity += (-_recoil_pitch_offset * stiff - _recoil_pitch_velocity * damp) * delta
+	_recoil_pitch_offset += _recoil_pitch_velocity * delta
+	_recoil_yaw_velocity += (-_recoil_yaw_offset * stiff - _recoil_yaw_velocity * damp) * delta
+	_recoil_yaw_offset += _recoil_yaw_velocity * delta
+	var target_pitch := _pitch + _recoil_pitch_offset
+	head.rotation.x = clampf(target_pitch, deg_to_rad(-max_pitch_deg - 8.0), deg_to_rad(max_pitch_deg + 8.0))
+	rotate_y(_recoil_yaw_offset * delta)
 
 func add_camera_shake(amount: float) -> void:
 	_camera_shake = maxf(_camera_shake, amount)
