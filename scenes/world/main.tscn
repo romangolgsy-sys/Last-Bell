@@ -1,10 +1,9 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/day_night_cycle.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/ui/hud_clock.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/ui/hud_interact.gd" id="4"]
-[ext_resource type="Script" path="res://scripts/world/door_interactable.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/ui/hud_inventory.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/items/test_weapon.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/npc/npc_spawner.gd" id="8"]
@@ -14,6 +13,7 @@
 [ext_resource type="Script" path="res://scripts/vehicles/vehicle_manager.gd" id="12"]
 [ext_resource type="Script" path="res://scripts/ui/hud_vehicle.gd" id="13"]
 [ext_resource type="Script" path="res://scripts/vehicles/fuel_station.gd" id="14"]
+[ext_resource type="Script" path="res://scripts/world/district_manager.gd" id="15"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.32, 0.53, 0.78, 1)
@@ -35,38 +35,8 @@ fog_enabled = true
 fog_light_color = Color(0.7, 0.75, 0.82, 1)
 fog_density = 0.002
 
-[sub_resource type="BoxShape3D" id="ground_shape"]
-size = Vector3(400, 1, 400)
-
-[sub_resource type="BoxShape3D" id="bld_shape"]
-size = Vector3(8, 12, 8)
-
-[sub_resource type="BoxMesh" id="bld_mesh"]
-size = Vector3(8, 12, 8)
-
-[sub_resource type="BoxShape3D" id="door_shape"]
-size = Vector3(1.4, 2.2, 0.2)
-
-[sub_resource type="BoxMesh" id="door_mesh"]
-size = Vector3(1.4, 2.2, 0.2)
-
-[sub_resource type="BoxShape3D" id="gun_shape"]
-size = Vector3(0.3, 0.4, 0.4)
-
-[sub_resource type="BoxMesh" id="gun_mesh"]
-size = Vector3(0.3, 0.4, 0.4)
-
-[sub_resource type="BoxShape3D" id="body_shape"]
-size = Vector3(1.9, 1.2, 4.2)
-
-[sub_resource type="BoxMesh" id="body_mesh"]
-size = Vector3(1.9, 1.2, 4.2)
-
-[sub_resource type="BoxShape3D" id="fuel_shape"]
-size = Vector3(2.5, 3.0, 2.5)
-
-[sub_resource type="BoxMesh" id="fuel_mesh"]
-size = Vector3(2.5, 3.0, 2.5)
+[sub_resource type="BoxShape3D" id="water_shape"]
+size = Vector3(2000, 1, 2000)
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1")
@@ -81,87 +51,16 @@ light_energy = 1.1
 shadow_enabled = true
 directional_shadow_max_distance = 80.0
 
-[node name="Ground" type="StaticBody3D" parent="."]
-collision_layer = 1
-collision_mask = 0
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
-shape = SubResource("ground_shape")
-
-[node name="Buildings" type="Node3D" parent="."]
-
-[node name="Building1" type="StaticBody3D" parent="Buildings"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 6, -8)
-collision_layer = 1
-collision_mask = 0
-
-[node name="Col" type="CollisionShape3D" parent="Buildings/Building1"]
-shape = SubResource("bld_shape")
-
-[node name="Mesh" type="MeshInstance3D" parent="Buildings/Building1"]
-mesh = SubResource("bld_mesh")
-
-[node name="Building2" type="StaticBody3D" parent="Buildings"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 6, -8)
-collision_layer = 1
-collision_mask = 0
-
-[node name="Col" type="CollisionShape3D" parent="Buildings/Building2"]
-shape = SubResource("bld_shape")
-
-[node name="Mesh" type="MeshInstance3D" parent="Buildings/Building2"]
-mesh = SubResource("bld_mesh")
-
-[node name="Building3" type="StaticBody3D" parent="Buildings"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, -18)
-collision_layer = 1
-collision_mask = 0
-
-[node name="Col" type="CollisionShape3D" parent="Buildings/Building3"]
-shape = SubResource("bld_shape")
-
-[node name="Mesh" type="MeshInstance3D" parent="Buildings/Building3"]
-mesh = SubResource("bld_mesh")
-
-[node name="Door1" type="Node3D" parent="Buildings"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -3.9)
-
-[node name="DoorPivot" type="Node3D" parent="Buildings/Door1"]
-
-[node name="Panel" type="MeshInstance3D" parent="Buildings/Door1/DoorPivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 1.1, 0)
-mesh = SubResource("door_mesh")
-
-[node name="InteractZone" type="Area3D" parent="Buildings/Door1"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0.3)
-collision_layer = 4
-collision_mask = 0
-monitoring = false
-monitorable = true
-script = ExtResource("5")
-prompt = "Открыть дверь"
-door_pivot_path = NodePath("../DoorPivot")
-
-[node name="Col" type="CollisionShape3D" parent="Buildings/Door1/InteractZone"]
-shape = SubResource("door_shape")
+[node name="DistrictManager" type="Node3D" parent="."]
+script = ExtResource("15")
 
 [node name="TestWeaponPickup" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.4, -2)
 script = ExtResource("7")
 
 [node name="Mesh" type="MeshInstance3D" parent="TestWeaponPickup"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 mesh = SubResource("gun_mesh")
-
-[node name="Area" type="Area3D" parent="TestWeaponPickup"]
-collision_layer = 4
-collision_mask = 0
-monitoring = false
-monitorable = true
-script = ExtResource("5")
-
-[node name="AreaCol" type="CollisionShape3D" parent="TestWeaponPickup/Area"]
-shape = SubResource("gun_shape")
 
 [node name="NpcSpawner" type="Node3D" parent="."]
 script = ExtResource("8")
@@ -171,59 +70,6 @@ spawn_radius = 32.0
 [node name="PoliceDispatch" type="Node3D" parent="."]
 script = ExtResource("9")
 max_officers = 6
-
-[node name="Vehicle" type="VehicleBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.5, -6)
-collision_layer = 1
-collision_mask = 1
-script = ExtResource("11")
-
-[node name="BodyCol" type="CollisionShape3D" parent="Vehicle"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
-shape = SubResource("body_shape")
-
-[node name="BodyMesh" type="MeshInstance3D" parent="Vehicle"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
-mesh = SubResource("body_mesh")
-
-[node name="WheelFL" type="VehicleWheel3D" parent="Vehicle"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 0.35, 1.4)
-use_as_traction = true
-use_as_steering = true
-
-[node name="WheelFR" type="VehicleWheel3D" parent="Vehicle"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 0.35, 1.4)
-use_as_traction = true
-use_as_steering = true
-
-[node name="WheelRL" type="VehicleWheel3D" parent="Vehicle"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 0.35, -1.4)
-use_as_traction = true
-
-[node name="WheelRR" type="VehicleWheel3D" parent="Vehicle"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 0.35, -1.4)
-use_as_traction = true
-
-[node name="VehicleCamera" type="Node" parent="Vehicle"]
-script = ExtResource("2")
-vehicle = NodePath("..")
-player_path = NodePath("../../..")
-
-[node name="FuelStation" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 1.5, -12)
-
-[node name="Mesh" type="MeshInstance3D" parent="FuelStation"]
-mesh = SubResource("fuel_mesh")
-
-[node name="InteractZone" type="Area3D" parent="FuelStation"]
-collision_layer = 4
-collision_mask = 0
-monitoring = false
-monitorable = true
-script = ExtResource("14")
-
-[node name="Col" type="CollisionShape3D" parent="FuelStation/InteractZone"]
-shape = SubResource("fuel_shape")
 
 [node name="VehicleManager" type="Node" parent="."]
 script = ExtResource("12")
@@ -260,7 +106,7 @@ layer = 10
 [node name="Clock" type="Label" parent="HUD"]
 offset_left = 16.0
 offset_top = 12.0
-offset_right = 500.0
+offset_right = 600.0
 offset_bottom = 44.0
 theme_override_font_sizes/font_size = 20
 text = "08:00"
