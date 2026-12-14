@@ -25,7 +25,6 @@ enum State { IDLE, WANDER, PANIC, FLEE, COMBAT, DEAD }
 	"res://assets/models/characters/character_child.glb",
 	"res://assets/models/characters/character_old.glb"
 ]
-@export var footstep_sound_path: String = "res://assets/audio/sfx/step_walk_1.wav"
 
 var health: float = 60.0
 var state: State = State.IDLE
@@ -97,10 +96,10 @@ func _find_anim(root: Node) -> AnimationPlayer:
 			return a
 	return null
 
-func _play_anim(name: String) -> void:
-	if _anim and _anim.has_animation(name):
-		if not _anim.is_playing() or _anim.current_animation != name:
-			_anim.play(name)
+func _play_anim(anim_name: String) -> void:
+	if _anim and _anim.has_animation(anim_name):
+		if not _anim.is_playing() or _anim.current_animation != anim_name:
+			_anim.play(anim_name)
 
 func _build_gun() -> void:
 	var gun := MeshInstance3D.new()
@@ -329,9 +328,6 @@ func _die() -> void:
 	_visual_death()
 
 func _visual_death() -> void:
-	if _mesh and _mesh is MeshInstance3D:
-		_mesh.rotation.x = deg_to_rad(90.0)
-		_mesh.position.y = 0.32
-	elif _mesh:
+	if _mesh:
 		_mesh.rotation.x = deg_to_rad(90.0)
 		_mesh.position.y = 0.32
