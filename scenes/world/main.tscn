@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/day_night_cycle.gd" id="2"]
@@ -7,6 +7,9 @@
 [ext_resource type="Script" path="res://scripts/world/door_interactable.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/ui/hud_inventory.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/items/test_weapon.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/npc/npc_spawner.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/npc/police_dispatch.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/ui/hud_wanted.gd" id="10"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.32, 0.53, 0.78, 1)
@@ -144,6 +147,17 @@ script = ExtResource("5")
 [node name="AreaCol" type="CollisionShape3D" parent="TestWeaponPickup/Area"]
 shape = SubResource("gun_shape")
 
+[node name="NpcSpawner" type="Node3D" parent="."]
+script = ExtResource("8")
+npc_scene = null
+count = 12
+spawn_radius = 32.0
+
+[node name="PoliceDispatch" type="Node3D" parent="."]
+script = ExtResource("9")
+officer_scene = null
+max_officers = 6
+
 [node name="StreetLights" type="Node3D" parent="."]
 
 [node name="Lamp1" type="OmniLight3D" parent="StreetLights"]
@@ -230,3 +244,16 @@ mouse_filter = 2
 script = ExtResource("6")
 
 [node name="Slots" type="Node" parent="HUD/InventoryPanel"]
+
+[node name="WantedPanel" type="Control" parent="HUD"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -220.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = 52.0
+mouse_filter = 2
+script = ExtResource("10")
+
+[node name="Stars" type="Node" parent="HUD/WantedPanel"]
