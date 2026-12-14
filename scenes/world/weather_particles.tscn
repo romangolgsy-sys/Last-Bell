@@ -1,0 +1,65 @@
+[gd_scene load_steps=5 format=3]
+
+[sub_resource type="ParticleProcessMaterial" id="rain_mat"]
+emission_shape = 3
+emission_box_extents = Vector3(30, 1, 30)
+direction = Vector3(0, -1, 0)
+spread = 4.0
+initial_velocity_min = 18.0
+initial_velocity_max = 22.0
+gravity = Vector3(0, -8, 0)
+scale_min = 0.6
+scale_max = 1.0
+
+[sub_resource type="StandardMaterial3D" id="rain_mesh_mat"]
+shading_mode = 0
+albedo_color = Color(0.72, 0.8, 0.9, 0.55)
+transparency = 1
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="rain_mesh"]
+material = SubResource("rain_mesh_mat")
+size = Vector2(0.04, 0.7)
+
+[sub_resource type="ParticleProcessMaterial" id="snow_mat"]
+emission_shape = 3
+emission_box_extents = Vector3(30, 1, 30)
+direction = Vector3(0, -1, 0)
+spread = 15.0
+initial_velocity_min = 1.5
+initial_velocity_max = 3.0
+gravity = Vector3(0, -1.5, 0)
+scale_min = 0.5
+scale_max = 1.0
+turbulence_enabled = true
+turbulence_noise_strength = 0.8
+
+[sub_resource type="StandardMaterial3D" id="snow_mesh_mat"]
+shading_mode = 0
+albedo_color = Color(1, 1, 1, 0.9)
+transparency = 1
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="snow_mesh"]
+material = SubResource("snow_mesh_mat")
+size = Vector2(0.09, 0.09)
+
+[node name="WeatherParticles" type="Node3D"]
+
+[node name="Rain" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, 0)
+emitting = false
+amount = 2000
+lifetime = 1.2
+preprocess = 1.0
+process_material = SubResource("rain_mat")
+draw_pass_1 = SubResource("rain_mesh")
+
+[node name="Snow" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, 0)
+emitting = false
+amount = 1500
+lifetime = 6.0
+preprocess = 6.0
+process_material = SubResource("snow_mat")
+draw_pass_1 = SubResource("snow_mesh")
