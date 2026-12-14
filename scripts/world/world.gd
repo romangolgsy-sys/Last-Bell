@@ -2,6 +2,7 @@ extends Node3D
 class_name WorldRoot
 
 signal player_spawned(player: Node3D)
+signal district_entered(district_id: String)
 
 const PLAYER_SCENE_PATH := "res://scenes/player/player.tscn"
 
@@ -10,8 +11,10 @@ var detector: InteractDetector = null
 var inventory: Inventory = null
 var weapon_holder: WeaponHolder = null
 var npc_spawner: NpcSpawner = null
+var district_manager: DistrictManager = null
 
 func _ready() -> void:
+	district_manager = find_child("DistrictManager", true, false) as DistrictManager
 	_spawn_player()
 	_wire_npc()
 	_wire_gunshots()
@@ -32,9 +35,13 @@ func _spawn_player() -> void:
 	detector = player.get_node_or_null("InteractDetector") as InteractDetector
 	inventory = player.get_node_or_null("Inventory") as Inventory
 	weapon_holder = player.get_node_or_null("WeaponHolder") as WeaponHolder
-	var spawn := _find_spawn_marker(SceneRouter.spawn_point_name)
-	if spawn:
-		player.global_transform = spawn.global_transform
+	var pos := Vector3(0, 1.0, 0)
+	if district_manager:
+		var req := SceneRouter.spawn_point_name
+		if req == "":
+			req = "spalnya"
+		pos = district_manager.get_spawn_global(req)
+	player.global_position = pos
 	player_spawned.emit(player)
 
 func _wire_npc() -> void:
@@ -59,10 +66,3 @@ func _bind_hud() -> void:
 		var hud_inv := get_node_or_null("HUD/InventoryPanel") as Control
 		if hud_inv and hud_inv.has_method("bind_inventory"):
 			hud_inv.bind_inventory(inventory)
-
-func _find_spawn_marker(spawn_name: String) -> Marker3D:
-	if spawn_name != "":
-		var named := find_child(spawn_name, true, false) as Marker3D
-		if named:
-			return named
-	return find_child("StartSpawn", true, false) as Marker3D
