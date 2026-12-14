@@ -18,6 +18,15 @@ signal damaged_vehicle(health_left: float)
 @export var temp_rise_per_sec: float = 0.6
 @export var temp_cool_per_sec: float = 0.9
 @export var max_health: float = 100.0
+@export var engine_sound_path: String = "res://assets/audio/sfx/engine_idle.wav"
+@export var crash_sound_path: String = "res://assets/audio/sfx/car_crash.wav"
+@export var model_scenes: Dictionary = {
+	VehicleData.Kind.SEDAN: "res://assets/models/vehicles/sedan.glb",
+	VehicleData.Kind.SPORT: "res://assets/models/vehicles/sport.glb",
+	VehicleData.Kind.TRUCK: "res://assets/models/vehicles/truck.glb",
+	VehicleData.Kind.POLICE: "res://assets/models/vehicles/police.glb"
+}
+@export var wheel_spin_mult: float = 3.0
 
 var fuel: float = 40.0
 var temperature: float = 70.0
@@ -31,7 +40,9 @@ var _brake_input: float = 0.0
 var _wheels: Array[VehicleWheel3D] = []
 var _last_velocity: Vector3 = Vector3.ZERO
 var _crash_cooldown: float = 0.0
-var _mesh: MeshInstance3D
+var _mesh: Node3D = null
+var _engine_player: AudioStreamPlayer3D
+var _crash_player: AudioStreamPlayer3D
 
 func _ready() -> void:
 	_apply_data()
@@ -41,6 +52,8 @@ func _ready() -> void:
 	_build_body()
 	_collect_wheels()
 	_build_seat_zone()
+	_build_audio()
+	_build_dust()
 
 func _apply_data() -> void:
 	if data == null:
@@ -59,16 +72,28 @@ func _build_body() -> void:
 	var bcol: Color = data.body_color if data else Color(0.18, 0.22, 0.32)
 	_mesh = get_node_or_null("BodyMesh") as MeshInstance3D
 	if _mesh == null:
-		_mesh = MeshInstance3D.new()
-		_mesh.name = "BodyMesh"
+		if data and model_scenes.has(data.kind):
+			var mp: String = model_scenes[data.kind]
+			if ResourceLoader.exists(mp):
+				var s := load(mp) as PackedScene
+				if s:
+					var inst := s.instantiate()
+					var node := inst as Node3D
+					if node:
+						add_child(node)
+						_mesh = node
+	if _mesh == null:
+		var mi := MeshInstance3D.new()
+		mi.name = "BodyMesh"
 		var mesh := BoxMesh.new()
 		mesh.size = bsize
-		_mesh.mesh = mesh
-		_mesh.position.y = bsize.y * 0.5
+		mi.mesh = mesh
+		mi.position.y = bsize.y * 0.5
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = bcol
-		_mesh.material_override = mat
-		add_child(_mesh)
+		mi.material_override = mat
+		add_child(mi)
+		_mesh = mi
 	var col := get_node_or_null("BodyCol") as CollisionShape3D
 	if col == null:
 		col = CollisionShape3D.new()
@@ -105,9 +130,44 @@ func _build_seat_zone() -> void:
 	zone.add_child(zcol)
 	add_child(zone)
 
+func _build_audio() -> void:
+	if _engine_player == null:
+		_engine_player = AudioStreamPlayer3D.new()
+		_engine_player.name = "EnginePlayer"
+		_engine_player.bus = "SFX"
+		_engine_player.unit_size = 8.0
+		_engine_player.max_distance = 40.0
+		if ResourceLoader.exists(engine_sound_path):
+			var s := load(engine_sound_path) as AudioStream
+			if s:
+				if s is AudioStreamWAV:
+					(s as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+				_engine_player.stream = s
+		add_child(_engine_player)
+	if _crash_player == null:
+		_crash_player = AudioStreamPlayer3D.new()
+		_crash_player.name = "CrashPlayer"
+		_crash_player.bus = "SFX"
+		_crash_player.unit_size = 8.0
+		_crash_player.max_distance = 50.0
+		if ResourceLoader.exists(crash_sound_path):
+			var cs := load(crash_sound_path) as AudioStream
+			if cs:
+				_crash_player.stream = cs
+		add_child(_crash_player)
+
+func _build_dust() -> void:
+	if get_node_or_null("VehicleDust") != null:
+		return
+	var d := Node3D.new()
+	d.name = "VehicleDust"
+	d.set_script(load("res://scripts/fx/vehicle_dust.gd"))
+	add_child(d)
+
 func _physics_process(delta: float) -> void:
 	_update_engine(delta)
 	_update_crash_detection(delta)
+	_update_wheel_visuals(delta)
 	if driver == null:
 		engine_force = 0.0
 		brake = brake_force_max
@@ -119,6 +179,14 @@ func _physics_process(delta: float) -> void:
 	_last_velocity = linear_velocity
 
 func _update_engine(delta: float) -> void:
+	if _engine_player:
+		if is_engine_on and not is_overheated and _engine_player.stream:
+			if not _engine_player.playing:
+				_engine_player.play()
+			_engine_player.pitch_scale = clampf(0.8 + get_speed_kmh() / 120.0, 0.8, 2.0)
+		else:
+			if _engine_player.playing:
+				_engine_player.stop()
 	if is_overheated:
 		engine_force = 0.0
 		throttle = 0.0
@@ -149,12 +217,26 @@ func _update_crash_detection(delta: float) -> void:
 		health = maxf(0.0, health - dmg)
 		damaged_vehicle.emit(health)
 		_crash_cooldown = 0.6
+		if _crash_player and _crash_player.stream:
+			_crash_player.pitch_scale = randf_range(0.9, 1.1)
+			_crash_player.play()
 		if health <= 0.0:
 			is_engine_on = false
 			engine_force = 0.0
 		var pl := get_tree().get_first_node_in_group("player")
 		if pl and pl.has_method("add_camera_shake"):
 			pl.add_camera_shake(clampf(dv / 20.0, 0.2, 1.2))
+
+func _update_wheel_visuals(delta: float) -> void:
+	var speed := linear_velocity.length()
+	for w in _wheels:
+		if w == null:
+			continue
+		var radius: float = w.wheel_radius if w.wheel_radius > 0.01 else 0.32
+		var spin := -speed / radius * delta * wheel_spin_mult
+		w.rotation.x += spin
+		if w.use_as_steering:
+			w.rotation.y = steering
 
 func _read_input() -> void:
 	_throttle_input = Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
