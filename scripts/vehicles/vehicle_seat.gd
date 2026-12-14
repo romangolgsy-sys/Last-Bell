@@ -1,8 +1,6 @@
 extends Interactable
 class_name VehicleSeat
 
-## Зона посадки в машину. E — сесть, повторно E (из машины) — выйти.
-
 @export var vehicle: Vehicle
 
 func _ready() -> void:
