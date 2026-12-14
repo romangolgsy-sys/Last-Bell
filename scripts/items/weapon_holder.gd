@@ -1,9 +1,6 @@
 extends Node
 class_name WeaponHolder
 
-## Стрельба из активного оружия. Магазин, перезарядка, пул трассеров и гильз.
-## Зоны урона: голова/тело — через NPC.hit_zone_mult.
-
 signal fired(hit_position: Vector3, hit: bool)
 signal reload_started(weapon: WeaponData)
 signal reload_finished(weapon: WeaponData)
@@ -14,6 +11,12 @@ signal empty_click()
 @export var player_path: NodePath = ^"../.."
 @export var tracer_pool_size: int = 32
 @export var hitscan_mask: int = 1 | 2
+
+const SHOT_SOUNDS := {
+	WeaponData.WeaponType.PISTOL: "res://assets/audio/sfx/gunshot_pistol.wav",
+	WeaponData.WeaponType.RIFLE: "res://assets/audio/sfx/gunshot_rifle.wav",
+	WeaponData.WeaponType.SHOTGUN: "res://assets/audio/sfx/gunshot_shotgun.wav"
+}
 
 var _camera: Camera3D
 var _inventory: Inventory
@@ -30,6 +33,9 @@ var _reload_timer: float = 0.0
 var _current_spread: float = 0.0
 var _is_auto_held: bool = false
 var _weapon_key: int = 0
+var _shot_player: AudioStreamPlayer
+var _reload_player: AudioStreamPlayer
+var _empty_player: AudioStreamPlayer
 
 func _ready() -> void:
 	_camera = get_node_or_null(camera_path) as Camera3D
@@ -42,8 +48,36 @@ func _ready() -> void:
 	_shell_pool = ShellPool.new()
 	_shell_pool.name = "ShellPool"
 	add_child(_shell_pool)
+	_build_audio()
 	_build_tracer_pool()
 	_refresh()
+
+func _build_audio() -> void:
+	_shot_player = AudioStreamPlayer.new()
+	_shot_player.name = "ShotPlayer"
+	_shot_player.bus = "SFX"
+	add_child(_shot_player)
+	_reload_player = AudioStreamPlayer.new()
+	_reload_player.name = "ReloadPlayer"
+	_reload_player.bus = "SFX"
+	add_child(_reload_player)
+	_empty_player = AudioStreamPlayer.new()
+	_empty_player.name = "EmptyPlayer"
+	_empty_player.bus = "SFX"
+	if ResourceLoader.exists("res://assets/audio/sfx/empty_click.wav"):
+		_empty_player.stream = load("res://assets/audio/sfx/empty_click.wav") as AudioStream
+	add_child(_empty_player)
+
+func _play_sfx(player: AudioStreamPlayer, path: String, db: float = 0.0) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var stream := load(path) as AudioStream
+	if stream == null:
+		return
+	player.stream = stream
+	player.volume_db = db
+	player.pitch_scale = randf_range(0.95, 1.05)
+	player.play()
 
 func _on_active_changed(_idx: int) -> void:
 	_refresh()
@@ -61,17 +95,14 @@ func _refresh() -> void:
 		var new_key := int(active.data.get_instance_id())
 		if new_key != _weapon_key:
 			_weapon_key = new_key
-			_ammo_in_mag = _weapon_mag(data as WeaponData)
+			_weapon = data
+			_ammo_in_mag = _weapon.magazine_size
 			_reloading = false
 			_reload_timer = 0.0
 			_current_spread = 0.0
-		_weapon = data
 		ammo_changed.emit(_ammo_in_mag, _weapon.magazine_size)
 	else:
 		_weapon = null
-
-func _weapon_mag(w: WeaponData) -> int:
-	return w.magazine_size
 
 func _process(delta: float) -> void:
 	if _cooldown > 0.0:
@@ -107,16 +138,18 @@ func _try_fire() -> void:
 		return
 	if _ammo_in_mag <= 0:
 		empty_click.emit()
+		if _empty_player and _empty_player.stream:
+			_empty_player.play()
 		_try_reload()
 		return
 	_cooldown = 1.0 / maxf(0.01, _weapon.fire_rate_rps)
 	_ammo_in_mag -= 1
 	ammo_changed.emit(_ammo_in_mag, _weapon.magazine_size)
+	var shot_path: String = SHOT_SOUNDS.get(_weapon.weapon_type, "res://assets/audio/sfx/gunshot_pistol.wav")
+	_play_sfx(_shot_player, shot_path)
 	for i in _weapon.pellets:
 		_fire_one()
 	_eject_shell()
-	if _weapon.auto_fire and _is_auto_held:
-		pass
 
 func _fire_one() -> void:
 	_space = get_viewport().world_3d.direct_space_state
@@ -170,6 +203,7 @@ func _try_reload() -> void:
 	_reloading = true
 	_reload_timer = _weapon.reload_time
 	reload_started.emit(_weapon)
+	_play_sfx(_reload_player, "res://assets/audio/sfx/reload_pistol.wav")
 
 func _finish_reload() -> void:
 	if _weapon == null:
