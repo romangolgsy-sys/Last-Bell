@@ -19,6 +19,13 @@ enum State { IDLE, WANDER, PANIC, FLEE, COMBAT, DEAD }
 @export var armed: bool = false
 @export var patrol_points: Array = []
 @export var patrol_wait: float = 2.0
+@export var model_paths: Array = [
+	"res://assets/models/characters/character_male.glb",
+	"res://assets/models/characters/character_female.glb",
+	"res://assets/models/characters/character_child.glb",
+	"res://assets/models/characters/character_old.glb"
+]
+@export var footstep_sound_path: String = "res://assets/audio/sfx/step_walk_1.wav"
 
 var health: float = 60.0
 var state: State = State.IDLE
@@ -33,7 +40,8 @@ var _combat_target: Node3D = null
 var _combat_timer: float = 0.0
 var _shoot_cd: float = 0.0
 var _gravity: float = 18.0
-var _mesh: MeshInstance3D
+var _mesh: Node3D = null
+var _anim: AnimationPlayer = null
 
 func _ready() -> void:
 	health = max_health
@@ -49,20 +57,50 @@ func _build_body() -> void:
 	col.shape = cap
 	col.position.y = 0.85
 	add_child(col)
-	_mesh = MeshInstance3D.new()
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.32
-	mesh.height = 1.7
-	_mesh.mesh = mesh
-	_mesh.position.y = 0.85
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = body_color
-	_mesh.material_override = mat
-	add_child(_mesh)
 	collision_layer = 1
 	collision_mask = 1
+	_try_model()
+	if _mesh == null:
+		var mi := MeshInstance3D.new()
+		var mesh := CapsuleMesh.new()
+		mesh.radius = 0.32
+		mesh.height = 1.7
+		mi.mesh = mesh
+		mi.position.y = 0.85
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = body_color
+		mi.material_override = mat
+		add_child(mi)
+		_mesh = mi
 	if armed:
 		_build_gun()
+
+func _try_model() -> void:
+	for p in model_paths:
+		if ResourceLoader.exists(p):
+			var s := load(p) as PackedScene
+			if s:
+				var inst := s.instantiate()
+				var node := inst as Node3D
+				if node:
+					add_child(node)
+					_mesh = node
+					_anim = _find_anim(node)
+					return
+
+func _find_anim(root: Node) -> AnimationPlayer:
+	if root is AnimationPlayer:
+		return root
+	for c in root.get_children():
+		var a := _find_anim(c)
+		if a:
+			return a
+	return null
+
+func _play_anim(name: String) -> void:
+	if _anim and _anim.has_animation(name):
+		if not _anim.is_playing() or _anim.current_animation != name:
+			_anim.play(name)
 
 func _build_gun() -> void:
 	var gun := MeshInstance3D.new()
@@ -99,6 +137,12 @@ func _set_state(s: State) -> void:
 		return
 	state = s
 	state_changed.emit(s)
+	match s:
+		State.IDLE: _play_anim("Idle")
+		State.WANDER: _play_anim("Walking")
+		State.FLEE: _play_anim("Running")
+		State.COMBAT: _play_anim("Shooting")
+		State.DEAD: _play_anim("Death")
 
 func _tick_idle(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, 0.0, 8.0)
@@ -285,9 +329,9 @@ func _die() -> void:
 	_visual_death()
 
 func _visual_death() -> void:
-	if _mesh:
+	if _mesh and _mesh is MeshInstance3D:
 		_mesh.rotation.x = deg_to_rad(90.0)
 		_mesh.position.y = 0.32
-	for c in get_children():
-		if c is MeshInstance3D and c != _mesh:
-			c.visible = false
+	elif _mesh:
+		_mesh.rotation.x = deg_to_rad(90.0)
+		_mesh.position.y = 0.32
