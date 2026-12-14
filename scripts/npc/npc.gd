@@ -40,7 +40,7 @@ var _combat_timer: float = 0.0
 var _shoot_cd: float = 0.0
 var _gravity: float = 18.0
 var _mesh: Node3D = null
-var _anim: AnimationPlayer = null
+var _anim_ctrl: AnimationController = null
 
 func _ready() -> void:
 	health = max_health
@@ -84,22 +84,20 @@ func _try_model() -> void:
 				if node:
 					add_child(node)
 					_mesh = node
-					_anim = _find_anim(node)
+					_attach_anim_controller()
 					return
 
-func _find_anim(root: Node) -> AnimationPlayer:
-	if root is AnimationPlayer:
-		return root
-	for c in root.get_children():
-		var a := _find_anim(c)
-		if a:
-			return a
-	return null
+func _attach_anim_controller() -> void:
+	if _anim_ctrl != null:
+		return
+	_anim_ctrl = AnimationController.new()
+	_anim_ctrl.name = "AnimController"
+	_anim_ctrl.auto_bind = true
+	add_child(_anim_ctrl)
 
 func _play_anim(anim_name: String) -> void:
-	if _anim and _anim.has_animation(anim_name):
-		if not _anim.is_playing() or _anim.current_animation != anim_name:
-			_anim.play(anim_name)
+	if _anim_ctrl:
+		_anim_ctrl.play(anim_name)
 
 func _build_gun() -> void:
 	var gun := MeshInstance3D.new()
@@ -325,9 +323,3 @@ func _die() -> void:
 	set_physics_process(false)
 	Game.add_wanted(1)
 	died.emit(self)
-	_visual_death()
-
-func _visual_death() -> void:
-	if _mesh:
-		_mesh.rotation.x = deg_to_rad(90.0)
-		_mesh.position.y = 0.32
