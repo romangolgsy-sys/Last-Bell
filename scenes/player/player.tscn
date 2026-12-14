@@ -69,7 +69,7 @@ script = ExtResource("3")
 [node name="InteractDetector" type="Node" parent="."]
 script = ExtResource("2")
 
-[node name="WeaponWheel" type="Node" parent="."]
+[node name="WeaponWheel" type="CanvasLayer" parent="."]
 script = ExtResource("6")
 player_path = NodePath("..")
 
