@@ -181,4 +181,113 @@ func _tick_combat(delta: float) -> void:
 		_shoot_cd = 0.8
 		_shoot(_combat_target)
 
-func _shoot(target: Node3D
+func _shoot(target: Node3D) -> void:
+	if not armed:
+		return
+	var space := get_viewport().world_3d.direct_space_state
+	var from := global_position + Vector3.UP * 1.3
+	var dir := (target.global_position - from).normalized()
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir * 20.0, 1 | 2)
+	q.collide_with_areas = false
+	var hit := space.intersect_ray(q)
+	if not hit.is_empty():
+		var col = hit.get("collider")
+		if col and col.has_method("apply_damage"):
+			col.apply_damage(7.0, dir, hit.position, false)
+
+func _move_toward_point(point: Vector3, speed: float, delta: float) -> void:
+	var dir := point - global_position
+	dir.y = 0.0
+	if dir.length() < 0.2:
+		return
+	dir = dir.normalized()
+	velocity.x = move_toward(velocity.x, dir.x * speed, 12.0 * delta)
+	velocity.z = move_toward(velocity.z, dir.z * speed, 12.0 * delta)
+
+func _find_player() -> Node3D:
+	var players := get_tree().get_nodes_in_group("player")
+	if players.size() > 0:
+		return players[0] as Node3D
+	return null
+
+func _on_wanted_changed(level: int) -> void:
+	if level >= 1 and state != State.DEAD and state != State.COMBAT:
+		if is_strong:
+			_set_state(State.FLEE)
+			_flee_timer = 8.0
+		else:
+			_set_state(State.PANIC)
+			_panic_timer = 2.4
+
+func on_gunshot(near_position: Vector3) -> void:
+	if state == State.DEAD:
+		return
+	var d := global_position.distance_to(near_position)
+	if d <= panic_radius:
+		if is_strong:
+			_set_state(State.FLEE)
+			_flee_timer = 8.0
+		else:
+			_set_state(State.PANIC)
+			_panic_timer = 2.4
+	elif d <= flee_radius:
+		if is_strong:
+			_set_state(State.FLEE)
+			_flee_timer = 6.0
+		else:
+			_set_state(State.PANIC)
+			_panic_timer = 1.8
+
+func on_weapon_drawn(drawer: Node3D) -> void:
+	if state == State.DEAD:
+		return
+	var d := global_position.distance_to(drawer.global_position)
+	if d <= sight_range:
+		if is_strong and armed:
+			_combat_target = drawer
+			_combat_timer = 10.0
+			_set_state(State.COMBAT)
+		elif is_strong:
+			_set_state(State.FLEE)
+			_flee_timer = 8.0
+		else:
+			_set_state(State.PANIC)
+			_panic_timer = 3.0
+
+func is_head_position(world_pos: Vector3) -> bool:
+	var local := to_local(world_pos)
+	return local.y > 1.4
+
+func apply_damage(amount: float, _dir: Vector3 = Vector3.ZERO, _hit_pos: Vector3 = Vector3.ZERO, _is_head: bool = false) -> void:
+	if state == State.DEAD:
+		return
+	health -= amount
+	damaged.emit(self, amount)
+	if health <= 0.0:
+		_die()
+	else:
+		if is_strong and armed:
+			var p := _find_player()
+			if p:
+				_combat_target = p
+				_combat_timer = 12.0
+				_set_state(State.COMBAT)
+				return
+		_set_state(State.FLEE)
+		_flee_timer = 8.0
+
+func _die() -> void:
+	_set_state(State.DEAD)
+	velocity = Vector3.ZERO
+	set_physics_process(false)
+	Game.add_wanted(1)
+	died.emit(self)
+	_visual_death()
+
+func _visual_death() -> void:
+	if _mesh:
+		_mesh.rotation.x = deg_to_rad(90.0)
+		_mesh.position.y = 0.32
+	for c in get_children():
+		if c is MeshInstance3D and c != _mesh:
+			c.visible = false
