@@ -1,40 +1,10 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/interaction/interior_exit.gd" id="1"]
-
-[sub_resource type="BoxShape3D" id="room_shape"]
-size = Vector3(12, 4, 12)
-
-[sub_resource type="BoxShape3D" id="exit_shape"]
-size = Vector3(1.4, 2.2, 0.4)
+[ext_resource type="Script" path="res://scripts/interaction/interior_generator.gd" id="1"]
 
 [node name="Cafe" type="Node3D"]
-
-[node name="Room" type="StaticBody3D" parent="."]
-collision_layer = 1
-collision_mask = 0
-
-[node name="FloorCol" type="CollisionShape3D" parent="Room"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
-shape = SubResource("floor_shape_placeholder")
-
-[node name="Entry" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 4)
-
-[node name="ExitDoor" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 5.6)
-
-[node name="InteractZone" type="Area3D" parent="ExitDoor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.2)
-collision_layer = 4
-collision_mask = 0
-monitoring = false
-monitorable = true
 script = ExtResource("1")
-return_scene = "res://scenes/world/main.tscn"
-return_spawn = "spalnya"
-use_history = true
-prompt = "Выйти"
-
-[node name="Col" type="CollisionShape3D" parent="ExitDoor/InteractZone"]
-shape = SubResource("exit_shape")
+kind = 1
+room_size = Vector3(10, 3.2, 10)
+exit_scene = "res://scenes/world/main.tscn"
+exit_spawn = "spalnya"
