@@ -85,3 +85,10 @@ func _bind_hud() -> void:
 		var hud_weap := get_node_or_null("HUD/WeaponPanel") as Control
 		if hud_weap and hud_weap.has_method("bind_holder"):
 			hud_weap.bind_holder(weapon_holder)
+	var sm := get_node_or_null("SchoolManager") as SchoolManager
+	var jm := get_node_or_null("JobManager") as JobManager
+	var hud_school := get_node_or_null("HUD/SchoolHUD") as Control
+	if hud_school and hud_school.has_method("bind_school") and sm:
+		hud_school.bind_school(sm)
+	if hud_school and hud_school.has_method("bind_jobs") and jm:
+		hud_school.bind_jobs(jm)
