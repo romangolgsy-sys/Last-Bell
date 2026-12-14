@@ -1,4 +1,4 @@
-[gd_scene load_steps=32 format=3]
+[gd_scene load_steps=34 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/day_night_cycle.gd" id="2"]
@@ -19,6 +19,8 @@
 [ext_resource type="Script" path="res://scripts/school/school_manager.gd" id="20"]
 [ext_resource type="Script" path="res://scripts/jobs/job_manager.gd" id="21"]
 [ext_resource type="Script" path="res://scripts/ui/hud_school.gd" id="22"]
+[ext_resource type="PackedScene" path="res://scenes/ui/phone_overlay.tscn" id="23"]
+[ext_resource type="Script" path="res://scripts/social/social_manager.gd" id="24"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.32, 0.53, 0.78, 1)
@@ -90,6 +92,9 @@ script = ExtResource("20")
 
 [node name="JobManager" type="Node" parent="."]
 script = ExtResource("21")
+
+[node name="SocialManager" type="Node" parent="."]
+script = ExtResource("24")
 
 [node name="StreetLights" type="Node3D" parent="."]
 
@@ -356,3 +361,5 @@ text = "Ответ Б"
 [node name="C" type="Button" parent="HUD/SchoolHUD/TestPanel"]
 layout_mode = 2
 text = "Ответ В"
+
+[node name="PhoneOverlay" parent="HUD" instance=ExtResource("23")]
