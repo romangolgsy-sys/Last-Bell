@@ -18,6 +18,7 @@ func _ready() -> void:
 	_spawn_player()
 	_wire_npc()
 	_wire_gunshots()
+	_wire_weapon_drawn()
 	_bind_hud()
 
 func _spawn_player() -> void:
@@ -53,6 +54,20 @@ func _wire_gunshots() -> void:
 	if weapon_holder.has_signal("fired"):
 		weapon_holder.fired.connect(_on_gunshot_fired)
 
+func _wire_weapon_drawn() -> void:
+	if inventory == null:
+		return
+	inventory.active_changed.connect(_on_active_changed)
+
+func _on_active_changed(_idx: int) -> void:
+	if inventory == null or npc_spawner == null or player == null:
+		return
+	var active = inventory.get_active()
+	if active.is_empty():
+		return
+	if active.data is WeaponData:
+		npc_spawner.notify_weapon_drawn(player)
+
 func _on_gunshot_fired(hit_position: Vector3, _hit: bool) -> void:
 	if npc_spawner:
 		npc_spawner.notify_gunshot(player.global_position if player else hit_position)
@@ -66,3 +81,7 @@ func _bind_hud() -> void:
 		var hud_inv := get_node_or_null("HUD/InventoryPanel") as Control
 		if hud_inv and hud_inv.has_method("bind_inventory"):
 			hud_inv.bind_inventory(inventory)
+	if weapon_holder:
+		var hud_weap := get_node_or_null("HUD/WeaponPanel") as Control
+		if hud_weap and hud_weap.has_method("bind_holder"):
+			hud_weap.bind_holder(weapon_holder)
