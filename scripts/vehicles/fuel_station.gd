@@ -1,11 +1,7 @@
 extends Interactable
 class_name FuelStation
 
-## Заправка. E на зоне — заправить машину, если игрок в ней или рядом.
-## Удержание — 3 сек, заправляет на fuel_max.
-
-@export var refuel_amount: float = 40.0
-@export var fuel_per_second: float = 20.0
+@export var refuel_amount: float = 45.0
 
 func _ready() -> void:
 	prompt = "Заправить"
@@ -13,9 +9,9 @@ func _ready() -> void:
 	interacted.connect(_on_interacted)
 
 func _on_interacted(player: Node3D) -> void:
-	var driver_vehicle := _find_nearest_vehicle(player)
-	if driver_vehicle:
-		driver_vehicle.refuel(refuel_amount)
+	var v := _find_nearest_vehicle(player)
+	if v:
+		v.refuel(refuel_amount)
 
 func _find_nearest_vehicle(player: Node3D) -> Vehicle:
 	var vehicles := get_tree().get_nodes_in_group("vehicle")
