@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/day_night_cycle.gd" id="2"]
@@ -6,8 +6,7 @@
 [ext_resource type="Script" path="res://scripts/ui/hud_interact.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/world/door_interactable.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/ui/hud_inventory.gd" id="6"]
-[ext_resource type="Script" path="res://scripts/items/item_world.gd" id="7"]
-[ext_resource type="Resource" path="res://scripts/items/item_data.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/items/test_weapon.gd" id="7"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.32, 0.53, 0.78, 1)
@@ -43,6 +42,12 @@ size = Vector3(1.4, 2.2, 0.2)
 
 [sub_resource type="BoxMesh" id="door_mesh"]
 size = Vector3(1.4, 2.2, 0.2)
+
+[sub_resource type="BoxShape3D" id="gun_shape"]
+size = Vector3(0.3, 0.4, 0.4)
+
+[sub_resource type="BoxMesh" id="gun_mesh"]
+size = Vector3(0.3, 0.4, 0.4)
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1")
@@ -122,17 +127,22 @@ door_pivot_path = NodePath("../DoorPivot")
 [node name="Col" type="CollisionShape3D" parent="Buildings/Door1/InteractZone"]
 shape = SubResource("door_shape")
 
-[node name="Pickups" type="Node3D" parent="."]
-
-[node name="PickupCan" type="Node3D" parent="Pickups"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.5, -2)
-
-[node name="Mesh" type="MeshInstance3D" parent="Pickups/PickupCan"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-mesh = SubResource("can_mesh")
-
-[node name="PickupCanScript" type="Node" parent="Pickups/PickupCan"]
+[node name="TestWeaponPickup" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.4, -2)
 script = ExtResource("7")
+
+[node name="Mesh" type="MeshInstance3D" parent="TestWeaponPickup"]
+mesh = SubResource("gun_mesh")
+
+[node name="Area" type="Area3D" parent="TestWeaponPickup"]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+monitorable = true
+script = ExtResource("5")
+
+[node name="AreaCol" type="CollisionShape3D" parent="TestWeaponPickup/Area"]
+shape = SubResource("gun_shape")
 
 [node name="StreetLights" type="Node3D" parent="."]
 
