@@ -1,10 +1,13 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/day_night_cycle.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/ui/hud_clock.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/ui/hud_interact.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/world/door_interactable.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/ui/hud_inventory.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/items/item_world.gd" id="7"]
+[ext_resource type="Resource" path="res://scripts/items/item_data.gd" id="8"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.32, 0.53, 0.78, 1)
@@ -119,6 +122,18 @@ door_pivot_path = NodePath("../DoorPivot")
 [node name="Col" type="CollisionShape3D" parent="Buildings/Door1/InteractZone"]
 shape = SubResource("door_shape")
 
+[node name="Pickups" type="Node3D" parent="."]
+
+[node name="PickupCan" type="Node3D" parent="Pickups"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.5, -2)
+
+[node name="Mesh" type="MeshInstance3D" parent="Pickups/PickupCan"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("can_mesh")
+
+[node name="PickupCanScript" type="Node" parent="Pickups/PickupCan"]
+script = ExtResource("7")
+
 [node name="StreetLights" type="Node3D" parent="."]
 
 [node name="Lamp1" type="OmniLight3D" parent="StreetLights"]
@@ -192,3 +207,16 @@ offset_right = 60.0
 offset_bottom = 200.0
 value = 0.0
 show_percentage = false
+
+[node name="InventoryPanel" type="Control" parent="HUD"]
+anchors_preset = 12
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = -92.0
+offset_right = 0.0
+offset_bottom = -8.0
+mouse_filter = 2
+script = ExtResource("6")
+
+[node name="Slots" type="Node" parent="HUD/InventoryPanel"]
