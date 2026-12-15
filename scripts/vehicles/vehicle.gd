@@ -20,12 +20,6 @@ signal damaged_vehicle(health_left: float)
 @export var max_health: float = 100.0
 @export var engine_sound_path: String = "res://assets/audio/sfx/engine_idle.wav"
 @export var crash_sound_path: String = "res://assets/audio/sfx/car_crash.wav"
-@export var model_scenes: Dictionary = {
-	VehicleData.Kind.SEDAN: "res://assets/models/vehicles/sedan.glb",
-	VehicleData.Kind.SPORT: "res://assets/models/vehicles/sport.glb",
-	VehicleData.Kind.TRUCK: "res://assets/models/vehicles/truck.glb",
-	VehicleData.Kind.POLICE: "res://assets/models/vehicles/police.glb"
-}
 @export var wheel_spin_mult: float = 3.0
 
 var fuel: float = 40.0
@@ -71,17 +65,16 @@ func _build_body() -> void:
 	var bsize: Vector3 = data.body_size if data else Vector3(1.9, 1.2, 4.2)
 	var bcol: Color = data.body_color if data else Color(0.18, 0.22, 0.32)
 	_mesh = get_node_or_null("BodyMesh") as MeshInstance3D
-	if _mesh == null:
-		if data and model_scenes.has(data.kind):
-			var mp: String = model_scenes[data.kind]
-			if ResourceLoader.exists(mp):
-				var s := load(mp) as PackedScene
-				if s:
-					var inst := s.instantiate()
-					var node := inst as Node3D
-					if node:
-						add_child(node)
-						_mesh = node
+	if _mesh == null and data != null:
+		var mp: String = "res://assets/models/vehicles/%s.glb" % data.id
+		if ResourceLoader.exists(mp):
+			var s := load(mp) as PackedScene
+			if s:
+				var inst := s.instantiate()
+				var node := inst as Node3D
+				if node:
+					add_child(node)
+					_mesh = node
 	if _mesh == null:
 		var mi := MeshInstance3D.new()
 		mi.name = "BodyMesh"
