@@ -3,6 +3,10 @@ class_name DistrictManager
 
 const WORLD_GEN_SCRIPT := preload("res://scripts/world/world_generator.gd")
 const PROPS_SCRIPT := preload("res://scripts/world/district_props.gd")
+const ARCH_SCRIPT := preload("res://scripts/world/architecture_generator.gd")
+
+const TOTAL_CITY_BUILDINGS := 65
+const TOTAL_VILLAGE_HOUSES := 10
 
 var districts: Array[DistrictData] = []
 var generators: Dictionary = {}
@@ -10,6 +14,7 @@ var props: Dictionary = {}
 
 func _ready() -> void:
 	_build_districts()
+	_spawn_village()
 
 func _build_districts() -> void:
 	districts = [
@@ -23,6 +28,7 @@ func _build_districts() -> void:
 		_make("park", "Парк", DistrictData.Kind.PARK, 7, 22.0, 2.0, 5.0, 0.4, 0.15, Color(0.2, 0.42, 0.2), Color(0.36, 0.5, 0.36), Vector3(0, 0, 170), 0.75, 8, 4),
 		_make("slums", "Трущобы", DistrictData.Kind.SLUMS, 6, 20.0, 4.0, 12.0, 0.6, 0.8, Color(0.26, 0.24, 0.22), Color(0.38, 0.3, 0.26), Vector3(-170, 0, -170), 0.15, 12, 6),
 		_make("embankment", "Набережная", DistrictData.Kind.EMBANKMENT, 6, 22.0, 4.0, 10.0, 0.5, 0.5, Color(0.34, 0.34, 0.32), Color(0.56, 0.52, 0.46), Vector3(170, 0, -170), 0.3, 8, 4),
+		_make("village", "Деревня", DistrictData.Kind.VILLAGE, 5, 24.0, 4.0, 7.0, 0.5, 0.25, Color(0.22, 0.4, 0.18), Color(0.56, 0.42, 0.3), Vector3(0, 0, 260), 0.8, 6, 4)
 	]
 	for d in districts:
 		var gen: WorldGenerator = WORLD_GEN_SCRIPT.new()
@@ -35,6 +41,40 @@ func _build_districts() -> void:
 		p.populate(gen, d)
 		generators[d.id] = gen
 		props[d.id] = p
+	_spawn_city_unique_houses()
+
+func _spawn_city_unique_houses() -> void:
+	var root := Node3D.new()
+	root.name = "CityUniqueHouses"
+	add_child(root)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("city_unique_houses")
+	var city_districts: Array = []
+	for d in districts:
+		if d.kind == DistrictData.Kind.VILLAGE:
+			continue
+		city_districts.append(d)
+	var per := int(ceil(float(TOTAL_CITY_BUILDINGS) / float(city_districts.size())))
+	var built := 0
+	for d in city_districts:
+		if built >= TOTAL_CITY_BUILDINGS:
+			break
+		var half := d.grid_size * d.block_size * 0.45
+		for i in per:
+			if built >= TOTAL_CITY_BUILDINGS:
+				break
+			var pos := d.spawn_point + Vector3(rng.randf_range(-half, half), 0.0, rng.randf_range(-half, half))
+			ARCH_SCRIPT.build_building(built, ARCH_SCRIPT.Style.CITY, pos, root)
+			built += 1
+
+func _spawn_village() -> void:
+	var village := get_district("village")
+	if village == null:
+		return
+	var root := Node3D.new()
+	root.name = "VillageHouses"
+	add_child(root)
+	ARCH_SCRIPT.generate_village_houses(root, village.spawn_point + Vector3(0, 0, 20), TOTAL_VILLAGE_HOUSES)
 
 func _make(id: String, name_ru: String, kind: DistrictData.Kind, grid: int, block: float,
 		min_h: float, max_h: float, fp: float, density: float, gcol: Color, bcol: Color,
