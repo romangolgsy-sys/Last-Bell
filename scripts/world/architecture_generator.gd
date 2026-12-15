@@ -1,9 +1,6 @@
 extends Node3D
 class_name ArchitectureGenerator
 
-## Процедурный генератор уникальных домов. Строит из примитивов:
-## корпус, крыша (призма/плоская/ломаная), этажи, окна, двери, балконы, трубы, антенны.
-
 enum Style { CITY, VILLAGE }
 
 const CITY_COLORS := [
@@ -24,11 +21,38 @@ static func build_building(index: int, style: int, base_pos: Vector3, parent: No
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(style) + "_" + str(index))
 	var body := StaticBody3D.new()
-	body.name = "Bld_%s_%d" % ["v" if style == Style.VILLAGE else "c", index]
+	body.name = "Bld_%s_%02d" % ["v" if style == Style.VILLAGE else "c", index + 1]
 	body.collision_layer = 1
 	body.collision_mask = 0
 	body.position = base_pos
 	parent.add_child(body)
+
+	var model_path := ""
+	if style == Style.VILLAGE:
+		model_path = "res://assets/models/buildings/village_%02d.glb" % (index + 1)
+	else:
+		model_path = "res://assets/models/buildings/city_%02d.glb" % (index + 1)
+	if ResourceLoader.exists(model_path):
+		var s := load(model_path) as PackedScene
+		if s:
+			var inst := s.instantiate()
+			var node := inst as Node3D
+			if node:
+				body.add_child(node)
+				var col := CollisionShape3D.new()
+				var shape := BoxShape3D.new()
+				var w := 7.0
+				var h := 9.0
+				var d := 7.0
+				if style == Style.VILLAGE:
+					w = 6.0
+					h = 5.0
+					d = 6.0
+				shape.size = Vector3(w, h, d)
+				col.shape = shape
+				col.position.y = h * 0.5
+				body.add_child(col)
+				return body
 
 	var is_village := style == Style.VILLAGE
 	var floors := rng.randi_range(1, 2) if is_village else rng.randi_range(2, 9)
@@ -39,7 +63,6 @@ static func build_building(index: int, style: int, base_pos: Vector3, parent: No
 	var base_col: Color = VILLAGE_COLORS[rng.randi() % VILLAGE_COLORS.size()] if is_village else CITY_COLORS[rng.randi() % CITY_COLORS.size()]
 	var roof_col: Color = ROOF_COLORS[rng.randi() % ROOF_COLORS.size()]
 
-	# корпус
 	var body_mesh := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(w, total_h, d)
@@ -51,7 +74,6 @@ static func build_building(index: int, style: int, base_pos: Vector3, parent: No
 	body_mesh.position.y = total_h * 0.5
 	body.add_child(body_mesh)
 
-	# коллизия
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(w, total_h, d)
@@ -59,10 +81,9 @@ static func build_building(index: int, style: int, base_pos: Vector3, parent: No
 	col.position.y = total_h * 0.5
 	body.add_child(col)
 
-	# крыша
 	var roof_type := rng.randi() % 3
 	if is_village:
-		roof_type = 0 # скатная
+		roof_type = 0
 	if roof_type == 0:
 		var roof := MeshInstance3D.new()
 		var prism := PrismMesh.new()
@@ -85,7 +106,6 @@ static func build_building(index: int, style: int, base_pos: Vector3, parent: No
 		roof.position.y = total_h + 0.15
 		body.add_child(roof)
 	else:
-		# ломаная с парапетом
 		var roof2 := MeshInstance3D.new()
 		var box_r2 := BoxMesh.new()
 		box_r2.size = Vector3(w * 0.92, 0.8, d * 0.92)
@@ -96,7 +116,6 @@ static func build_building(index: int, style: int, base_pos: Vector3, parent: No
 		roof2.position.y = total_h + 0.4
 		body.add_child(roof2)
 
-	# труба / антенна
 	if rng.randf() < 0.5:
 		var pipe := MeshInstance3D.new()
 		var pm := CylinderMesh.new()
@@ -110,7 +129,6 @@ static func build_building(index: int, style: int, base_pos: Vector3, parent: No
 		pipe.position = Vector3(w * 0.25, total_h + 1.6, d * 0.2)
 		body.add_child(pipe)
 
-	# окна и двери
 	var win_mat := StandardMaterial3D.new()
 	win_mat.albedo_color = Color(0.3, 0.45, 0.65)
 	win_mat.emission_enabled = true
@@ -137,7 +155,6 @@ static func build_building(index: int, style: int, base_pos: Vector3, parent: No
 				win2.position = Vector3(wx, wy, -d * 0.5 - 0.04)
 				body.add_child(win2)
 
-	# дверь
 	var door := MeshInstance3D.new()
 	var dm := BoxMesh.new()
 	dm.size = Vector3(1.0, 2.1, 0.1)
@@ -148,7 +165,6 @@ static func build_building(index: int, style: int, base_pos: Vector3, parent: No
 	door.position = Vector3(0, 1.05, d * 0.5 + 0.05)
 	body.add_child(door)
 
-	# балкон у городских
 	if not is_village and floors >= 4 and rng.randf() < 0.45:
 		var balc := MeshInstance3D.new()
 		var bm := BoxMesh.new()
