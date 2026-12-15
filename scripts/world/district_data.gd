@@ -1,9 +1,23 @@
 extends Resource
 class_name DistrictData
 
-## Описание района. Используется генератором зданий и спавнерами.
+## Описание района: тип, размеры сетки, палитра, плотность, точки спавна.
+## Используется генератором зданий, скаттерами и менеджером районов.
 
-enum Kind { DOWNTOWN, INDUSTRIAL, SPALNYA, PORT, AIRPORT, RED_LIGHT, CASINO, PARK, SLUMS, EMBANKMENT, VILLAGE, FOREST }
+enum Kind {
+	DOWNTOWN,
+	INDUSTRIAL,
+	SPALNYA,
+	PORT,
+	AIRPORT,
+	RED_LIGHT,
+	CASINO,
+	PARK,
+	SLUMS,
+	EMBANKMENT,
+	VILLAGE,
+	FOREST
+}
 
 @export var id: String = "downtown"
 @export var display_name: String = "Даунтаун"
