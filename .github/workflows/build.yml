@@ -5,20 +5,27 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+env:
+  GODOT_VERSION: 4.3.0
+  EXPORT_NAME: shkolnik
+
 jobs:
   export:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         include:
           - platform: windows
             preset: "Windows Desktop"
             artifact_name: shkolnik-windows
             output: build/windows/shkolnik.exe
+            is_android: false
           - platform: android
             preset: "Android"
             artifact_name: shkolnik-android
             output: build/android/shkolnik.apk
+            is_android: true
 
     steps:
       - name: Checkout
@@ -27,9 +34,34 @@ jobs:
       - name: Setup Godot
         uses: chickensoft-games/setup-godot@v2
         with:
-          version: 4.3.0
+          version: ${{ env.GODOT_VERSION }}
           use-dotnet: false
           include-templates: true
+
+      - name: Setup Java 17
+        if: matrix.is_android == true
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        if: matrix.is_android == true
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build tools
+        if: matrix.is_android == true
+        run: |
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          yes | sdkmanager --licenses || true
+
+      - name: Create debug keystore
+        if: matrix.is_android == true
+        run: |
+          keytool -genkey -v -keystore ${{ github.workspace }}/android_debug.keystore \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Create build dirs
         run: mkdir -p build/windows build/android
@@ -38,9 +70,10 @@ jobs:
         run: godot --headless --editor --quit --path . || true
 
       - name: Export ${{ matrix.platform }}
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
         run: |
           godot --headless --path . --export-release "${{ matrix.preset }}" "${{ matrix.output }}"
-        continue-on-error: false
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -48,3 +81,4 @@ jobs:
           name: ${{ matrix.artifact_name }}
           path: ${{ matrix.output }}
           if-no-files-found: error
+          retention-days: 30
