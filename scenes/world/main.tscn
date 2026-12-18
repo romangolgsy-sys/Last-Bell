@@ -1,4 +1,4 @@
-[gd_scene load_steps=56 format=3]
+[gd_scene load_steps=59 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/day_night_cycle.gd" id="2"]
@@ -43,6 +43,9 @@
 [ext_resource type="Script" path="res://scripts/racing/race_placer.gd" id="44"]
 [ext_resource type="Script" path="res://scripts/world/world_recovery.gd" id="45"]
 [ext_resource type="Script" path="res://scripts/jobs/job_task_manager.gd" id="46"]
+[ext_resource type="Script" path="res://scripts/audio/audio_ambience.gd" id="47"]
+[ext_resource type="Script" path="res://scripts/world/season_visuals.gd" id="48"]
+[ext_resource type="Script" path="res://scripts/ui/ui_sound.gd" id="49"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.32, 0.53, 0.78, 1)
@@ -127,6 +130,15 @@ script = ExtResource("45")
 
 [node name="JobTaskManager" type="Node" parent="."]
 script = ExtResource("46")
+
+[node name="AudioAmbience" type="Node" parent="."]
+script = ExtResource("47")
+
+[node name="SeasonVisuals" type="Node" parent="."]
+script = ExtResource("48")
+
+[node name="UISound" type="Node" parent="."]
+script = ExtResource("49")
 
 [node name="TestWeaponPickup" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.4, -2)
