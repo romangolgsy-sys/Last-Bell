@@ -1,22 +1,19 @@
 extends Node
 class_name GithubSignaling
 
-## Сигналинг через GitHub Issues. Репо должно быть публичным.
-## Токен: classic PAT со scope "public_repo" или fine-grained с Issues read/write.
-
 const API_BASE := "https://api.github.com"
 
 @export var repo_owner: String = "romangolgssy-sys"
-@export var repo_name: String = "lastbell-rooms"
+@export var repo_name: String = "Last-Bell"
 var token: String = ""
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 func setup(owner_name: String, repository: String, pat: String) -> void:
-	repo_owner = owner_name
-	repo_name = repository
-	token = pat
+	repo_owner = owner_name.strip_edges()
+	repo_name = repository.strip_edges()
+	token = pat.strip_edges()
 
 func _headers() -> PackedStringArray:
 	return PackedStringArray([
@@ -33,7 +30,7 @@ func _request(method: int, url: String, body: String = "") -> Dictionary:
 	var err := http.request(url, _headers(), method, body)
 	if err != OK:
 		http.queue_free()
-		return {"ok": false, "code": -1, "data": null}
+		return {"ok": false, "code": -1, "data": null, "raw": ""}
 	var res: Array = await http.request_completed
 	http.queue_free()
 	var result_code: int = res[0]
