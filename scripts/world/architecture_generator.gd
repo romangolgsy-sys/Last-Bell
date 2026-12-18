@@ -1,13 +1,6 @@
 extends Node3D
 class_name ArchitectureGenerator
 
-## Гипер-детализированный процедурный генератор зданий и интерьеров.
-## Фасад: цоколь, этажи, окна с рамами, подоконники, балконы, кондиционеры,
-## трубы, двери подъездов с козырьками, вывески. Интерьеры: подъезд, лестница,
-## лифтовая шахта, квартира (комнаты, кухня, ванная), школьный класс (доска,
-## парты, стулья, окна). LOD: дальние здания скрываются, мелкий декор только
-## вблизи. Всё собирается кодом, без внешних моделей.
-
 enum Style { CITY, VILLAGE, SCHOOL, APARTMENT }
 
 const CITY_COLORS := [
@@ -99,7 +92,6 @@ static func build_building(index: int, style: int, base_pos: Vector3, parent: No
 	col.position.y = total_h * 0.5
 	body.add_child(col)
 
-	# Цоколь
 	var plinth := MeshInstance3D.new()
 	var pm := BoxMesh.new()
 	pm.size = Vector3(w * 1.02, 0.9, d * 1.02)
@@ -110,7 +102,6 @@ static func build_building(index: int, style: int, base_pos: Vector3, parent: No
 	plinth.position.y = 0.45
 	body.add_child(plinth)
 
-	# Крыша
 	var roof_type := rng.randi() % 3
 	if is_village:
 		roof_type = 0
@@ -146,7 +137,6 @@ static func build_building(index: int, style: int, base_pos: Vector3, parent: No
 		roof2.position.y = total_h + 0.4
 		body.add_child(roof2)
 
-	# Трубы и антенны
 	if rng.randf() < 0.5:
 		var pipe := MeshInstance3D.new()
 		var pm2 := CylinderMesh.new()
@@ -169,7 +159,6 @@ static func build_building(index: int, style: int, base_pos: Vector3, parent: No
 		ant.position = Vector3(-w * 0.2, total_h + 2.0, d * 0.1)
 		body.add_child(ant)
 
-	# Окна с рамами и подоконниками
 	var win_mat := StandardMaterial3D.new()
 	win_mat.albedo_color = WINDOW_COLORS[rng.randi() % WINDOW_COLORS.size()]
 	win_mat.emission_enabled = true
@@ -198,11 +187,9 @@ static func build_building(index: int, style: int, base_pos: Vector3, parent: No
 			_add_window(body, Vector3(w * 0.5 + 0.05, wy, wz), PI * 0.5, win_mat, frame_mat, sill_mat, rng, f > 0)
 			_add_window(body, Vector3(-w * 0.5 - 0.05, wy, wz), -PI * 0.5, win_mat, frame_mat, sill_mat, rng, f > 0)
 
-	# Подъезд с козырьком и дверью
 	if not is_village or rng.randf() < 0.4:
 		_add_entrance(body, Vector3(0, 0, d * 0.5), w, d)
 
-	# Балконы у городских
 	if not is_village and floors >= 4:
 		for f in range(2, floors):
 			if rng.randf() < 0.4:
@@ -225,7 +212,6 @@ static func build_building(index: int, style: int, base_pos: Vector3, parent: No
 				rail.visibility_range_end = LOD_MID
 				body.add_child(rail)
 
-	# Кондиционеры
 	if not is_village:
 		for f in range(1, floors):
 			if rng.randf() < 0.25:
@@ -252,8 +238,6 @@ static func _add_window(body: Node3D, pos: Vector3, yaw: float, win_mat: Materia
 	gm.size = Vector3(0.85, 1.15, 0.05)
 	glass.mesh = gm
 	glass.material_override = win_mat
-	if not lit:
-		glass.visible = true
 	root.add_child(glass)
 	var frame_v := MeshInstance3D.new()
 	var fvm := BoxMesh.new()
@@ -275,12 +259,11 @@ static func _add_window(body: Node3D, pos: Vector3, yaw: float, win_mat: Materia
 	sill.position = Vector3(0, -0.62, 0.05)
 	root.add_child(sill)
 
-static func _add_entrance(body: Node3D, pos: Vector3, w: float, d: float) -> void:
+static func _add_entrance(body: Node3D, pos: Vector3, _w: float, _d: float) -> void:
 	var root := Node3D.new()
 	root.name = "Entrance"
 	root.position = pos
 	body.add_child(root)
-	# козырёк
 	var canopy := MeshInstance3D.new()
 	var cm := BoxMesh.new()
 	cm.size = Vector3(1.8, 0.18, 1.0)
@@ -290,7 +273,6 @@ static func _add_entrance(body: Node3D, pos: Vector3, w: float, d: float) -> voi
 	canopy.material_override = cmat
 	canopy.position = Vector3(0, 2.35, 0.5)
 	root.add_child(canopy)
-	# дверь
 	var door := MeshInstance3D.new()
 	var dm := BoxMesh.new()
 	dm.size = Vector3(1.2, 2.2, 0.1)
@@ -300,7 +282,6 @@ static func _add_entrance(body: Node3D, pos: Vector3, w: float, d: float) -> voi
 	door.material_override = dmat
 	door.position = Vector3(0, 1.1, 0.06)
 	root.add_child(door)
-	# ступени
 	var step := MeshInstance3D.new()
 	var sm := BoxMesh.new()
 	sm.size = Vector3(1.8, 0.15, 1.2)
@@ -308,14 +289,13 @@ static func _add_entrance(body: Node3D, pos: Vector3, w: float, d: float) -> voi
 	step.material_override = cmat
 	step.position = Vector3(0, 0.075, 0.6)
 	root.add_child(step)
-	# зона входа (для портала/двери)
 	var area := Area3D.new()
 	area.collision_layer = 4
 	area.collision_mask = 0
 	area.monitoring = false
 	area.monitorable = true
 	area.set_script(load("res://scripts/interaction/interior_portal.gd"))
-	area.set("target_scene", "res://scenes/interiors/apartment.tscn")
+	area.set("target_scene", "res://scenes/interiors/entrance.tscn")
 	area.set("target_spawn", "Entry")
 	area.set("prompt", "Войти в подъезд")
 	var acol := CollisionShape3D.new()
@@ -327,7 +307,6 @@ static func _add_entrance(body: Node3D, pos: Vector3, w: float, d: float) -> voi
 	root.add_child(area)
 
 static func build_apartment_interior(index: int, origin: Vector3, parent: Node3D) -> Node3D:
-	## Интерьер квартиры: коридор, комната, кухня, ванная.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("apt_" + str(index))
 	var root := Node3D.new()
@@ -340,23 +319,17 @@ static func build_apartment_interior(index: int, origin: Vector3, parent: Node3D
 	var floor_mat := StandardMaterial3D.new()
 	floor_mat.albedo_color = Color(0.36, 0.28, 0.2)
 	floor_mat.roughness = 0.85
-	# пол
 	_add_box(root, Vector3(9, 0.2, 7), Vector3(0, -0.1, 0), floor_mat, true)
-	# стены
 	_add_box(root, Vector3(9, 2.8, 0.2), Vector3(0, 1.4, 3.4), wall_mat, true)
 	_add_box(root, Vector3(9, 2.8, 0.2), Vector3(0, 1.4, -3.4), wall_mat, true)
 	_add_box(root, Vector3(0.2, 2.8, 7), Vector3(4.4, 1.4, 0), wall_mat, true)
 	_add_box(root, Vector3(0.2, 2.8, 7), Vector3(-4.4, 1.4, 0), wall_mat, true)
-	# перегородка кухни
 	_add_box(root, Vector3(0.2, 2.8, 3), Vector3(1.2, 1.4, 1.8), wall_mat, true)
-	# окно
-	var win := _add_box(root, Vector3(0.1, 1.4, 1.6), Vector3(-4.35, 1.6, 0), _glass_mat(), false)
-	# кровать
+	_add_box(root, Vector3(0.1, 1.4, 1.6), Vector3(-4.35, 1.6, 0), _glass_mat(), false)
 	var bed_mat := StandardMaterial3D.new()
 	bed_mat.albedo_color = Color(0.45, 0.25, 0.22)
 	_add_box(root, Vector3(2.0, 0.45, 1.1), Vector3(-2.4, 0.225, -2.4), bed_mat, true)
 	_add_box(root, Vector3(0.5, 0.15, 0.7), Vector3(-3.2, 0.52, -2.4), StandardMaterial3D.new(), false)
-	# кухонный стол и плита
 	_add_box(root, Vector3(1.6, 0.9, 0.7), Vector3(3.2, 0.45, 2.2), bed_mat, true)
 	_add_box(root, Vector3(0.6, 0.9, 0.6), Vector3(2.0, 0.45, 2.2), wall_mat, true)
 	return root
