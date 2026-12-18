@@ -1,8 +1,5 @@
 extends Control
 
-## Экран телефона. Вкладки: главная, банк, биржа, мессенджер, карта, камера.
-## Слушает PhoneManager. Полностью на кнопках.
-
 @export var phone_manager_path: NodePath = ^"../../PhoneManager"
 @export var home_panel_path: NodePath = ^"Panel/Tabs/Home"
 @export var bank_panel_path: NodePath = ^"Panel/Tabs/Bank"
@@ -21,6 +18,9 @@ var _chat_label: RichTextLabel
 var _contact_input: LineEdit
 var _selected_contact: String = "mom"
 var _tab_buttons: Dictionary = {}
+var _phone_cam: PhoneCamera
+var _photo_label: Label
+var _map_widget: PhoneMap
 
 func _ready() -> void:
 	_pm = get_node_or_null(phone_manager_path) as PhoneManager
@@ -32,6 +32,9 @@ func _ready() -> void:
 		_pm.phone_opened.connect(_on_open)
 		_pm.phone_closed.connect(_on_close)
 		_pm.tab_changed.connect(_on_tab)
+	_phone_cam = PhoneCamera.new()
+	_phone_cam.name = "PhoneCamera"
+	add_child(_phone_cam)
 	_build_tabs()
 	_build_bank()
 	_build_crypto()
@@ -56,25 +59,22 @@ func _build_tabs() -> void:
 func _on_open() -> void:
 	if _panel:
 		_panel.visible = true
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 func _on_close() -> void:
 	if _panel:
 		_panel.visible = false
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 func _on_tab(tab_id: String) -> void:
-	var mapping := {
-		"home": "Panel/Tabs",
-		"bank": "Panel/Tabs",
-		"crypto": "Panel/Tabs",
-		"messenger": "Panel/Tabs",
-		"map": "Panel/Tabs",
-		"camera": "Panel/Tabs"
-	}
-	# Простое переключение: все подпанели — дочерние, видимость по имени
 	for c in get_node("Panel/Tabs").get_children():
 		c.visible = c.name.to_lower() == tab_id
 	if tab_id == "bank" and _money_label:
 		_money_label.text = "Баланс: $%d" % Game.money
+	if tab_id == "map" and _map_widget:
+		_map_widget.visible = true
+	if tab_id == "camera" and _photo_label:
+		_photo_label.text = "Фото: %d" % _pm.data.photos.size() if _pm else "Фото: 0"
 
 func _build_bank() -> void:
 	var bank := get_node_or_null(bank_panel_path)
@@ -219,21 +219,34 @@ func _build_map() -> void:
 	var map := get_node_or_null(map_panel_path)
 	if map == null:
 		return
-	var lbl := Label.new()
-	lbl.position = Vector2(20, 20)
-	lbl.add_theme_font_size_override("font_size", 18)
-	lbl.text = "Карта: районы, точки, метки."
-	map.add_child(lbl)
+	_map_widget = PhoneMap.new()
+	_map_widget.name = "PhoneMap"
+	_map_widget.position = Vector2(0, 0)
+	_map_widget.size = Vector2(820, 460)
+	map.add_child(_map_widget)
 
 func _build_camera() -> void:
 	var cam := get_node_or_null(camera_panel_path)
 	if cam == null:
 		return
-	var lbl := Label.new()
-	lbl.position = Vector2(20, 20)
-	lbl.add_theme_font_size_override("font_size", 18)
-	lbl.text = "Камера (заглушка)."
-	cam.add_child(lbl)
+	_photo_label = Label.new()
+	_photo_label.position = Vector2(20, 20)
+	_photo_label.add_theme_font_size_override("font_size", 18)
+	_photo_label.text = "Фото: 0"
+	cam.add_child(_photo_label)
+	var snap := Button.new()
+	snap.text = "Снять фото"
+	snap.position = Vector2(20, 60)
+	snap.size = Vector2(180, 40)
+	snap.pressed.connect(_on_snap)
+	cam.add_child(snap)
+
+func _on_snap() -> void:
+	if _pm == null:
+		return
+	var ok := _phone_cam.take_photo(_pm)
+	if ok and _photo_label:
+		_photo_label.text = "Фото: %d" % _pm.data.photos.size()
 
 func _process(_delta: float) -> void:
 	if _pm == null:
