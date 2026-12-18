@@ -1,21 +1,22 @@
 extends Node
 
-## Экран загрузки в стиле GTA 6: 4 картинки, медленный Ken Burns (зум+панорама),
-## плавный кроссфейд, подсказки, прогресс. Пока грузится сцена — крутит слайдшоу.
-
 const MAIN_SCENE := "res://scenes/world/main.tscn"
 const MIN_BOOT_TIME := 4.5
 const HOLD_TIME := 2.6
 const FADE_TIME := 1.1
+const IMAGE_PATHS := [
+	"res://assets/loading/slide1.png",
+	"res://assets/loading/slide2.png",
+	"res://assets/loading/slide3.png",
+	"res://assets/loading/slide4.png"
+]
 const TIPS := [
 	"Совет: не забывай есть — голод тикает сам.",
 	"Совет: полиция гаснет по таймеру, если залечь на дно.",
 	"Совет: сон на кровати сохраняет игру.",
 	"Совет: колесо оружия — Tab, время замедляется.",
 	"Совет: заправка и СТО держат машину на ходу.",
-	"Совет: в подъезде лифт возит по этажам.",
-	"Совет: в школе можно сесть за парту и пройти тест.",
-	"Совет: чёрный рынок — в трущобах, E на барыге."
+	"Совет: в подъезде лифт возит по этажам."
 ]
 
 @onready var progress_bar: ProgressBar = get_node_or_null("CanvasLayer/ProgressBar")
@@ -31,7 +32,6 @@ var _scene_path: String = MAIN_SCENE
 var _loading_done: bool = false
 var _busy: bool = false
 var _zoom_tween: Tween
-var _fade_tweens: Array = []
 
 func _ready() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
@@ -50,12 +50,22 @@ func _collect_images() -> void:
 	_images.clear()
 	if images_root == null:
 		return
+	var nodes: Array = []
 	for c in images_root.get_children():
 		if c is TextureRect:
-			var img := c as TextureRect
-			img.modulate.a = 0.0
-			img.pivot_offset = img.size * 0.5
-			_images.append(img)
+			nodes.append(c)
+	var count := min(nodes.size(), IMAGE_PATHS.size())
+	for i in count:
+		var img: TextureRect = nodes[i]
+		var path: String = IMAGE_PATHS[i]
+		img.modulate.a = 0.0
+		if ResourceLoader.exists(path):
+			var tex := load(path) as Texture2D
+			if tex:
+				img.texture = tex
+				img.visible = true
+				_images.append(img)
+		img.pivot_offset = img.size * 0.5
 
 func _start_slide(index: int) -> void:
 	if _images.is_empty():
@@ -113,6 +123,7 @@ func _finish_boot() -> void:
 	rect.color = Color(0, 0, 0, 0)
 	rect.anchor_right = 1.0
 	rect.anchor_bottom = 1.0
+	rect.mouse_filter = 2
 	fade_layer.add_child(rect)
 	var t := create_tween()
 	t.tween_property(rect, "color:a", 1.0, 0.6).set_trans(Tween.TRANS_SINE)
