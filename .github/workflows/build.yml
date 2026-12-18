@@ -48,12 +48,22 @@ jobs:
       - name: Setup Android SDK
         if: matrix.is_android == true
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
 
-      - name: Install Android build tools
+      - name: Verify Android SDK
         if: matrix.is_android == true
         run: |
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-          yes | sdkmanager --licenses || true
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_SDK_ROOT" || true
+          ls "$ANDROID_SDK_ROOT/platforms" || true
+          ls "$ANDROID_SDK_ROOT/build-tools" || true
+
+      - name: Accept Android licenses
+        if: matrix.is_android == true
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
       - name: Create debug keystore
         if: matrix.is_android == true
@@ -72,6 +82,7 @@ jobs:
       - name: Export ${{ matrix.platform }}
         env:
           ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
         run: |
           godot --headless --path . --export-release "${{ matrix.preset }}" "${{ matrix.output }}"
 
