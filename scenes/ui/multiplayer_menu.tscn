@@ -23,10 +23,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -240.0
-offset_top = -220.0
-offset_right = 240.0
-offset_bottom = 220.0
+offset_left = -280.0
+offset_top = -280.0
+offset_right = 280.0
+offset_bottom = 280.0
 
 [node name="VBox" type="VBoxContainer" parent="Panel"]
 layout_mode = 2
@@ -37,29 +37,33 @@ theme_override_font_sizes/font_size = 28
 text = "Мультиплеер"
 horizontal_alignment = 1
 
-[node name="Create" type="Button" parent="Panel/VBox"]
+[node name="OwnerInput" type="LineEdit" parent="Panel/VBox"]
 layout_mode = 2
-text = "Создать комнату"
+text = "romangolgssy-sys"
+placeholder_text = "GitHub ник (owner)"
 
-[node name="RoomCode" type="Label" parent="Panel/VBox"]
+[node name="RepoInput" type="LineEdit" parent="Panel/VBox"]
 layout_mode = 2
-text = ""
-horizontal_alignment = 1
-autowrap_mode = 3
+text = "Last-Bell"
+placeholder_text = "GitHub репо (public)"
 
-[node name="Copy" type="Button" parent="Panel/VBox"]
+[node name="TokenInput" type="LineEdit" parent="Panel/VBox"]
 layout_mode = 2
-text = "Скопировать код"
-visible = false
+placeholder_text = "GitHub PAT (public_repo)"
+secret = true
 
 [node name="CodeInput" type="LineEdit" parent="Panel/VBox"]
 layout_mode = 2
 placeholder_text = "Код комнаты (6 цифр)"
 max_length = 6
 
+[node name="Create" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+text = "Создать комнату"
+
 [node name="Join" type="Button" parent="Panel/VBox"]
 layout_mode = 2
-text = "Присоединиться"
+text = "Подключиться по коду"
 
 [node name="Leave" type="Button" parent="Panel/VBox"]
 layout_mode = 2
