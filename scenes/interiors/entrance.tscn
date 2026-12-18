@@ -1,10 +1,11 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/interaction/entrance_interior.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/interaction/entrance_floor_manager.gd" id="1"]
 
 [node name="Entrance" type="Node3D"]
 script = ExtResource("1")
 floor_count = 5
+floor_height = 3.0
+apartment_scene = "res://scenes/interiors/apartment.tscn"
 exit_scene = "res://scenes/world/main.tscn"
 exit_spawn = "spalnya"
-apartment_scene = "res://scenes/interiors/apartment.tscn"
