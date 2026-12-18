@@ -5,12 +5,22 @@ extends Control
 @export var mp_btn_path: NodePath = ^"Center/VBox/Multiplayer"
 @export var settings_btn_path: NodePath = ^"Center/VBox/Settings"
 @export var quit_btn_path: NodePath = ^"Center/VBox/Quit"
+@export var title_path: NodePath = ^"Center/Title"
+@export var background_path: NodePath = ^"Background"
 
 const SETTINGS_SCENE := preload("res://scenes/ui/settings_menu.tscn")
 const MP_SCENE := preload("res://scenes/ui/multiplayer_menu.tscn")
 
+var _title: Label
+var _bg: ColorRect
+var _tween: Tween
+var _time: float = 0.0
+var _buttons: Array = []
+
 func _ready() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	_title = get_node_or_null(title_path) as Label
+	_bg = get_node_or_null(background_path) as ColorRect
 	var ng := get_node_or_null(new_game_btn_path) as Button
 	if ng:
 		ng.pressed.connect(_new_game)
@@ -27,6 +37,57 @@ func _ready() -> void:
 	var q := get_node_or_null(quit_btn_path) as Button
 	if q:
 		q.pressed.connect(_quit)
+	_buttons = [ng, cont, mp, st, q]
+	_setup_buttons()
+	_animate_intro()
+
+func _setup_buttons() -> void:
+	for b in _buttons:
+		if b == null:
+			continue
+		b.modulate = Color(1, 1, 1, 0)
+		b.pivot_offset = b.size * 0.5
+		b.mouse_entered.connect(_on_btn_hover.bind(b))
+		b.mouse_exited.connect(_on_btn_unhover.bind(b))
+
+func _animate_intro() -> void:
+	if _title:
+		_title.modulate = Color(1, 1, 1, 0)
+		_title.scale = Vector2(0.85, 0.85)
+		_title.pivot_offset = _title.size * 0.5
+	var t := create_tween()
+	t.set_parallel(true)
+	if _title:
+		t.tween_property(_title, "modulate:a", 1.0, 0.8).set_trans(Tween.TRANS_SINE)
+		t.tween_property(_title, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for i in _buttons.size():
+		var b = _buttons[i]
+		if b == null:
+			continue
+		var delay := 0.25 + i * 0.12
+		t.tween_property(b, "modulate:a", 1.0, 0.35).set_delay(delay)
+
+func _on_btn_hover(b: Button) -> void:
+	var t := create_tween()
+	t.tween_property(b, "scale", Vector2(1.06, 1.06), 0.12).set_trans(Tween.TRANS_SINE)
+	b.modulate = Color(1.0, 0.95, 0.8, 1.0)
+
+func _on_btn_unhover(b: Button) -> void:
+	var t := create_tween()
+	t.tween_property(b, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_SINE)
+	b.modulate = Color(1, 1, 1, 1)
+
+func _process(delta: float) -> void:
+	_time += delta
+	if _title:
+		var pulse := 1.0 + sin(_time * 1.8) * 0.015
+		_title.scale = Vector2(pulse, pulse)
+	if _bg:
+		var c := Color(0.05, 0.07, 0.12)
+		c.r += 0.02 + sin(_time * 0.6) * 0.015
+		c.g += 0.03 + sin(_time * 0.4 + 1.0) * 0.02
+		c.b += 0.06 + sin(_time * 0.5 + 2.0) * 0.03
+		_bg.color = c
 
 func _new_game() -> void:
 	Game.reset_for_new_game()
