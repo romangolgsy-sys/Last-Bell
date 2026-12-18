@@ -1,19 +1,23 @@
 extends Node3D
 class_name SchoolFloorManager
 
-## Многоэтажная школа: коридор, классы, двери классов, парты, доска, звонок.
-## E на двери класса — войти, E на парте — сесть и начать урок/тест.
-## E на звонке — перемена/урок.
-
 signal entered_classroom(classroom_id: String)
 signal sat_at_desk(desk_id: String)
 signal lesson_started(classroom_id: String)
+signal bell_rung(is_start: bool)
 
 @export var floor_count: int = 2
 @export var classrooms_per_floor: int = 4
 @export var floor_height: float = 3.2
 @export var exit_scene: String = "res://scenes/world/main.tscn"
 @export var exit_spawn: String = "spalnya"
+@export var npc_scene_path: String = "res://scenes/npc/npc.tscn"
+@export var teacher_lines: Array = [
+	"Тема сегодняшнего урока — основы.",
+	"Откройте тетради, записываем.",
+	"К доске пойдёт... ну, кто смелый?",
+	"Тишина в классе!"
+]
 
 var current_floor: int = 0
 var current_room: int = -1
@@ -24,11 +28,21 @@ var _fade: ColorRect
 var _busy: bool = false
 var _school_mgr: SchoolManager
 var _in_classroom: bool = false
+var _bell_timer: float = 0.0
+var _lesson_active: bool = false
 
 func _ready() -> void:
 	_school_mgr = get_tree().root.find_child("SchoolManager", true, false) as SchoolManager
 	_build_fade()
 	_build_floor()
+	TimeManager.minute_passed.connect(_on_minute)
+
+func _on_minute(_h: int, _m: int) -> void:
+	if _school_mgr == null:
+		return
+	if _school_mgr.in_school and not _lesson_active:
+		_lesson_active = true
+		ring_bell(true)
 
 func _build_fade() -> void:
 	var layer := CanvasLayer.new()
@@ -51,6 +65,7 @@ func _build_floor() -> void:
 	_build_classroom_doors(_floor_root)
 	_build_stairs(_floor_root)
 	_build_bell(_floor_root)
+	_build_corridor_npcs(_floor_root)
 	if current_floor == 0:
 		var entry := Marker3D.new()
 		entry.name = "Entry"
@@ -139,7 +154,7 @@ func _build_bell(root: Node3D) -> void:
 	bell.monitoring = false
 	bell.monitorable = true
 	bell.prompt = "Позвонить на урок"
-	bell.interacted.connect(_ring_bell)
+	bell.interacted.connect(func(_p): ring_bell(true))
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(0.6, 0.6, 0.4)
@@ -167,6 +182,25 @@ func _build_exit(root: Node3D) -> void:
 	zone.position = Vector3(0.0, 1.1, 2.6)
 	root.add_child(zone)
 
+func _build_corridor_npcs(root: Node3D) -> void:
+	if not ResourceLoader.exists(npc_scene_path):
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("school_corridor_" + str(current_floor))
+	for i in 3:
+		var inst := (load(npc_scene_path) as PackedScene).instantiate()
+		var npc := inst as NPC
+		if npc == null:
+			continue
+		npc.position = Vector3(-10.0 + i * 9.0 + rng.randf_range(-1, 1), 0.0, rng.randf_range(-1.5, 1.5))
+		npc.patrol_points = [
+			npc.position + Vector3(4, 0, 0),
+			npc.position - Vector3(4, 0, 0)
+		]
+		npc.walk_speed = 1.2
+		npc.max_health = 40.0
+		root.add_child(npc)
+
 func _enter_classroom(room_idx: int, _player: Node3D) -> void:
 	if _in_classroom:
 		return
@@ -184,10 +218,55 @@ func _open_classroom(room_idx: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("class_%d_%d" % [current_floor, room_idx])
 	_build_classroom(_room_root, rng, room_idx)
-	if _player == null:
-		_player = get_tree().get_first_node_in_group("player")
+	_spawn_teacher(_room_root, room_idx)
+	_spawn_classmates(_room_root, rng)
+	_player = get_tree().get_first_node_in_group("player")
 	if _player:
 		_player.global_position = global_position + Vector3(0, 0.4, -7.0)
+
+func _spawn_teacher(root: Node3D, room_idx: int) -> void:
+	if not ResourceLoader.exists(npc_scene_path):
+		return
+	var inst := (load(npc_scene_path) as PackedScene).instantiate()
+	var npc := inst as NPC
+	if npc == null:
+		return
+	npc.position = Vector3(0.0, 0.0, -3.6)
+	npc.walk_speed = 0.6
+	npc.max_health = 80.0
+	npc.body_color = Color(0.32, 0.3, 0.38)
+	var zone := Interactable.new()
+	zone.collision_layer = 4
+	zone.collision_mask = 0
+	zone.monitoring = false
+	zone.monitorable = true
+	zone.prompt = "Спросить учителя"
+	zone.interacted.connect(_talk_to_teacher)
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.2, 2.0, 1.2)
+	col.shape = shape
+	zone.add_child(col)
+	zone.position.y = 1.0
+	npc.add_child(zone)
+	root.add_child(npc)
+
+func _spawn_classmates(root: Node3D, rng: RandomNumberGenerator) -> void:
+	if not ResourceLoader.exists(npc_scene_path):
+		return
+	for r in 3:
+		for c in 3:
+			if rng.randf() < 0.45:
+				continue
+			var inst := (load(npc_scene_path) as PackedScene).instantiate()
+			var npc := inst as NPC
+			if npc == null:
+				continue
+			npc.position = Vector3(-2.2 + c * 2.2, 0.0, 1.5 - r * 1.8)
+			npc.walk_speed = 0.0
+			npc.max_health = 40.0
+			npc.body_color = Color(rng.randf_range(0.4, 0.8), rng.randf_range(0.4, 0.8), rng.randf_range(0.4, 0.8))
+			root.add_child(npc)
 
 func _build_classroom(root: Node3D, rng: RandomNumberGenerator, room_idx: int) -> void:
 	var wall_mat := _mat(Color(0.78, 0.76, 0.7), 0.9)
@@ -257,20 +336,31 @@ func _sit_at_desk(desk_id: int, _player: Node3D) -> void:
 	if _school_mgr:
 		_school_mgr.enter_school()
 
+func _talk_to_teacher(_player: Node3D) -> void:
+	var subtitle := get_tree().root.find_child("SubtitleLabel", true, false) as Label
+	if subtitle == null:
+		return
+	var line: String = teacher_lines[randi() % teacher_lines.size()]
+	subtitle.text = "Учитель: «%s»" % line
+	subtitle.visible = true
+	var t := create_tween()
+	t.tween_interval(2.5)
+	t.tween_callback(func(): subtitle.visible = false)
+
 func _leave_classroom(_player: Node3D) -> void:
 	_in_classroom = false
 	if _room_root and is_instance_valid(_room_root):
 		_room_root.queue_free()
 		_room_root = null
-	if _player == null:
-		_player = get_tree().get_first_node_in_group("player")
+	_player = get_tree().get_first_node_in_group("player")
 	if _player:
 		_player.global_position = global_position + Vector3(0, 0.4, 0.0)
 
-func _ring_bell(_player: Node3D) -> void:
+func ring_bell(is_start: bool) -> void:
+	bell_rung.emit(is_start)
 	var subtitle := get_tree().root.find_child("SubtitleLabel", true, false) as Label
 	if subtitle:
-		subtitle.text = "Звонок!"
+		subtitle.text = "Звонок!" if is_start else "Перемена!"
 		subtitle.visible = true
 		var t := create_tween()
 		t.tween_interval(1.5)
