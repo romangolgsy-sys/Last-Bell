@@ -1,4 +1,4 @@
-name: Build Godot Project
+name: Build Last-Bell
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
 
 env:
   GODOT_VERSION: 4.3.0
-  EXPORT_NAME: shkolnik
+  EXPORT_NAME: Last-Bell
 
 jobs:
   export:
@@ -18,13 +18,13 @@ jobs:
         include:
           - platform: windows
             preset: "Windows Desktop"
-            artifact_name: shkolnik-windows
-            output: build/windows/shkolnik.exe
+            artifact_name: Last-Bell-windows
+            output: build/windows/Last-Bell.exe
             is_android: false
           - platform: android
             preset: "Android"
-            artifact_name: shkolnik-android
-            output: build/android/shkolnik.apk
+            artifact_name: Last-Bell-android
+            output: build/android/Last-Bell.apk
             is_android: true
 
     steps:
