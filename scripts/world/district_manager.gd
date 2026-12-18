@@ -31,6 +31,7 @@ func _build_districts() -> void:
 		_make("village", "Деревня", DistrictData.Kind.VILLAGE, 5, 24.0, 4.0, 7.0, 0.5, 0.25, Color(0.22, 0.4, 0.18), Color(0.56, 0.42, 0.3), Vector3(0, 0, 260), 0.8, 6, 4)
 	]
 	for d in districts:
+		d.building_density = 0.0
 		var gen: WorldGenerator = WORLD_GEN_SCRIPT.new()
 		gen.name = "District_" + d.id
 		add_child(gen)
