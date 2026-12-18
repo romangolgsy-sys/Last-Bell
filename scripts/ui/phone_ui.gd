@@ -1,6 +1,6 @@
 extends Control
 
-@export var phone_manager_path: NodePath = ^"../../PhoneManager"
+@export var phone_manager_path: NodePath = ^".."
 @export var home_panel_path: NodePath = ^"Panel/Tabs/Home"
 @export var bank_panel_path: NodePath = ^"Panel/Tabs/Bank"
 @export var crypto_panel_path: NodePath = ^"Panel/Tabs/Crypto"
