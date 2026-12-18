@@ -1,4 +1,4 @@
-[gd_scene load_steps=49 format=3]
+[gd_scene load_steps=52 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/day_night_cycle.gd" id="2"]
@@ -36,6 +36,9 @@
 [ext_resource type="Script" path="res://scripts/crime/robbery_manager.gd" id="37"]
 [ext_resource type="Script" path="res://scripts/crime/black_market.gd" id="38"]
 [ext_resource type="Script" path="res://scripts/crime/black_market_spawner.gd" id="39"]
+[ext_resource type="Script" path="res://scripts/emergency/emergency_dispatch.gd" id="40"]
+[ext_resource type="Script" path="res://scripts/emergency/injury_reporter.gd" id="41"]
+[ext_resource type="Script" path="res://scripts/emergency/fire_report_hotkey.gd" id="42"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.32, 0.53, 0.78, 1)
@@ -99,6 +102,15 @@ script = ExtResource("38")
 
 [node name="BlackMarketSpawner" type="Node3D" parent="."]
 script = ExtResource("39")
+
+[node name="EmergencyDispatch" type="Node" parent="."]
+script = ExtResource("40")
+
+[node name="InjuryReporter" type="Node" parent="."]
+script = ExtResource("41")
+
+[node name="FireReportHotkey" type="Node" parent="."]
+script = ExtResource("42")
 
 [node name="TestWeaponPickup" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.4, -2)
