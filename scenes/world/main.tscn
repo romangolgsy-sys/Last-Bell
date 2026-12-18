@@ -1,4 +1,4 @@
-[gd_scene load_steps=46 format=3]
+[gd_scene load_steps=47 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/day_night_cycle.gd" id="2"]
@@ -33,6 +33,7 @@
 [ext_resource type="Script" path="res://scripts/world/fog_controller.gd" id="34"]
 [ext_resource type="Script" path="res://scripts/ui/hud_minimap.gd" id="35"]
 [ext_resource type="Script" path="res://scripts/world/interior_placer.gd" id="36"]
+[ext_resource type="Script" path="res://scripts/crime/robbery_manager.gd" id="37"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.32, 0.53, 0.78, 1)
@@ -87,6 +88,9 @@ script = ExtResource("34")
 
 [node name="InteriorPlacer" type="Node3D" parent="."]
 script = ExtResource("36")
+
+[node name="RobberyManager" type="Node" parent="."]
+script = ExtResource("37")
 
 [node name="TestWeaponPickup" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.4, -2)
@@ -474,5 +478,21 @@ text = "Ответ Б"
 [node name="C" type="Button" parent="HUD/SchoolHUD/TestPanel"]
 layout_mode = 2
 text = "Ответ В"
+
+[node name="SubtitleLabel" type="Label" parent="HUD"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -400.0
+offset_top = -100.0
+offset_right = 400.0
+offset_bottom = -60.0
+theme_override_font_sizes/font_size = 20
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+visible = false
 
 [node name="PhoneOverlay" parent="HUD" instance=ExtResource("23")]
