@@ -6,7 +6,6 @@ extends Control
 @export var settings_btn_path: NodePath = ^"Center/VBox/Settings"
 @export var quit_btn_path: NodePath = ^"Center/VBox/Quit"
 @export var title_path: NodePath = ^"Center/Title"
-@export var bg_path: NodePath = ^"Background"
 @export var bg_image_path: NodePath = ^"BgImage"
 @export var bg_texture_path: String = "res://assets/loading/slide1.png"
 @export var bg_zoom_amount: float = 0.06
@@ -16,7 +15,6 @@ const SETTINGS_SCENE := preload("res://scenes/ui/settings_menu.tscn")
 const MP_SCENE := preload("res://scenes/ui/multiplayer_menu.tscn")
 
 var _title: Label
-var _bg: ColorRect
 var _bg_image: TextureRect
 var _time: float = 0.0
 var _buttons: Array = []
@@ -25,11 +23,9 @@ var _bg_tween: Tween
 func _ready() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	_title = get_node_or_null(title_path) as Label
-	_bg = get_node_or_null(bg_path) as ColorRect
 	_bg_image = get_node_or_null(bg_image_path) as TextureRect
 	_setup_background()
 	_wire_buttons()
-	_animate_intro()
 
 func _setup_background() -> void:
 	if _bg_image == null:
@@ -74,27 +70,10 @@ func _wire_buttons() -> void:
 	for b in _buttons:
 		if b == null:
 			continue
-		b.modulate = Color(1, 1, 1, 0)
+		b.modulate = Color(1, 1, 1, 1)
 		b.pivot_offset = b.size * 0.5
 		b.mouse_entered.connect(_on_btn_hover.bind(b))
 		b.mouse_exited.connect(_on_btn_unhover.bind(b))
-
-func _animate_intro() -> void:
-	if _title:
-		_title.modulate = Color(1, 1, 1, 0)
-		_title.scale = Vector2(0.85, 0.85)
-		_title.pivot_offset = _title.size * 0.5
-	var t := create_tween()
-	t.set_parallel(true)
-	if _title:
-		t.tween_property(_title, "modulate:a", 1.0, 0.8).set_trans(Tween.TRANS_SINE)
-		t.tween_property(_title, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	for i in _buttons.size():
-		var b = _buttons[i]
-		if b == null:
-			continue
-		var delay := 0.25 + i * 0.12
-		t.tween_property(b, "modulate:a", 1.0, 0.35).set_delay(delay)
 
 func _on_btn_hover(b: Button) -> void:
 	var t := create_tween()
@@ -111,12 +90,6 @@ func _process(delta: float) -> void:
 	if _title:
 		var pulse := 1.0 + sin(_time * 1.8) * 0.015
 		_title.scale = Vector2(pulse, pulse)
-	if _bg and (_bg_image == null or not _bg_image.visible):
-		var c := Color(0.05, 0.07, 0.12)
-		c.r += 0.02 + sin(_time * 0.6) * 0.015
-		c.g += 0.03 + sin(_time * 0.4 + 1.0) * 0.02
-		c.b += 0.06 + sin(_time * 0.5 + 2.0) * 0.03
-		_bg.color = c
 
 func _new_game() -> void:
 	Game.reset_for_new_game()
