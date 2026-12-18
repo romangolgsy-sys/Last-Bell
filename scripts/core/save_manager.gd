@@ -1,11 +1,8 @@
 extends Node
 class_name SaveManager
 
-## Сохранение и загрузка прогресса в JSON. Автозагрузка.
-## Слоты: 1 (автосейв) + 3 ручных.
-
 const SAVE_DIR := "user://saves/"
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 const SLOT_COUNT := 4
 
 signal saved(slot: int)
@@ -86,6 +83,11 @@ func list_slots() -> Array:
 	return result
 
 func _gather() -> Dictionary:
+	var inv_data := _gather_inventory()
+	var player := get_tree().get_first_node_in_group("player")
+	var ppos := Vector3.ZERO
+	if player and player is Node3D:
+		ppos = (player as Node3D).global_position
 	return {
 		"version": SAVE_VERSION,
 		"money": Game.money,
@@ -98,8 +100,35 @@ func _gather() -> Dictionary:
 		"unlocked_districts": Game.unlocked_districts,
 		"time_of_day": TimeManager.time_of_day,
 		"day_counter": TimeManager.day_counter,
-		"weather": TimeManager.current_weather
+		"weather": TimeManager.current_weather,
+		"inventory": inv_data,
+		"player_pos": [ppos.x, ppos.y, ppos.z]
 	}
+
+func _gather_inventory() -> Array:
+	var result: Array = []
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null:
+		return result
+	var inv := player.get_node_or_null("Inventory") as Inventory
+	if inv == null:
+		return result
+	for s in inv.slots:
+		if s == null or s.data == null:
+			result.append(null)
+		else:
+			result.append({
+				"id": s.data.id,
+				"name": s.data.display_name,
+				"kind": int(s.data.kind),
+				"amount": s.amount,
+				"weight": s.data.weight,
+				"stackable": s.data.stackable,
+				"max_stack": s.data.max_stack,
+				"mesh_size": [s.data.mesh_size.x, s.data.mesh_size.y, s.data.mesh_size.z],
+				"mesh_color": [s.data.mesh_color.r, s.data.mesh_color.g, s.data.mesh_color.b, s.data.mesh_color.a]
+			})
+	return result
 
 func _apply(d: Dictionary) -> void:
 	Game.money = int(d.get("money", Game.START_MONEY))
@@ -117,3 +146,42 @@ func _apply(d: Dictionary) -> void:
 	TimeManager.time_of_day = float(d.get("time_of_day", 8.0 * 3600.0))
 	TimeManager.day_counter = int(d.get("day_counter", 0))
 	TimeManager.current_weather = String(d.get("weather", "clear"))
+	_apply_inventory(d.get("inventory", []))
+	var pos = d.get("player_pos", null)
+	if pos is Array and pos.size() == 3:
+		var player := get_tree().get_first_node_in_group("player")
+		if player and player is Node3D:
+			(player as Node3D).global_position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
+
+func _apply_inventory(arr) -> void:
+	if typeof(arr) != TYPE_ARRAY:
+		return
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null:
+		return
+	var inv := player.get_node_or_null("Inventory") as Inventory
+	if inv == null:
+		return
+	for i in inv.slots.size():
+		inv.slots[i] = null
+	for i in arr.size():
+		if i >= inv.slots.size():
+			break
+		var e = arr[i]
+		if typeof(e) != TYPE_DICTIONARY:
+			continue
+		var data := ItemData.new()
+		data.id = String(e.get("id", "item"))
+		data.display_name = String(e.get("name", "Предмет"))
+		data.kind = int(e.get("kind", 0))
+		data.weight = float(e.get("weight", 0.5))
+		data.stackable = bool(e.get("stackable", false))
+		data.max_stack = int(e.get("max_stack", 1))
+		var ms = e.get("mesh_size", [0.2, 0.2, 0.2])
+		if ms is Array and ms.size() == 3:
+			data.mesh_size = Vector3(float(ms[0]), float(ms[1]), float(ms[2]))
+		var mc = e.get("mesh_color", [0.6, 0.55, 0.4, 1.0])
+		if mc is Array and mc.size() >= 3:
+			data.mesh_color = Color(float(mc[0]), float(mc[1]), float(mc[2]))
+		inv.slots[i] = {"data": data, "amount": int(e.get("amount", 1))}
+	inv.changed.emit()
