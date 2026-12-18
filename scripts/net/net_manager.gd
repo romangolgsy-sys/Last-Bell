@@ -9,19 +9,22 @@ signal peer_disconnected(peer_id: int)
 signal remote_state_received(peer_id: int, state: Dictionary)
 
 const MAX_PLAYERS := 4
-const DEFAULT_PORT := 24565
 const PORT_RANGE_MIN := 24565
 const PORT_RANGE_MAX := 24595
 const TICK_RATE := 20.0
 const STATE_SEND_INTERVAL := 1.0 / TICK_RATE
+const WORLD_SEND_INTERVAL := 1.0 / 8.0
 
 var _peer: ENetMultiplayerPeer = null
 var _is_host: bool = false
 var _room_code: String = ""
 var _room_port: int = 0
 var _send_timer: float = 0.0
+var _world_timer: float = 0.0
 var _local_player: Node3D = null
 var _remote_players: Dictionary = {}
+var _remote_vehicles: Dictionary = {}
+var _remote_npcs: Dictionary = {}
 
 func _ready() -> void:
 	if multiplayer:
@@ -33,9 +36,7 @@ func _has_net_peer() -> bool:
 	if multiplayer == null:
 		return false
 	var p := multiplayer.multiplayer_peer
-	if p == null:
-		return false
-	if p is OfflineMultiplayerPeer:
+	if p == null or p is OfflineMultiplayerPeer:
 		return false
 	return true
 
@@ -84,10 +85,17 @@ func leave_game() -> void:
 		if is_instance_valid(p):
 			p.queue_free()
 	_remote_players.clear()
+	for v in _remote_vehicles.values():
+		if is_instance_valid(v):
+			v.queue_free()
+	_remote_vehicles.clear()
+	for n in _remote_npcs.values():
+		if is_instance_valid(n):
+			n.queue_free()
+	_remote_npcs.clear()
 
 func _generate_room_code() -> String:
-	var port := _room_port
-	return "1%05d" % (port % 100000)
+	return "1%05d" % (_room_port % 100000)
 
 func _port_from_code(code: String) -> int:
 	var n := int(code) - 100000
@@ -104,6 +112,9 @@ func is_host() -> bool:
 func is_active() -> bool:
 	return _peer != null
 
+func set_local_player(p: Node3D) -> void:
+	_local_player = p
+
 func _process(delta: float) -> void:
 	if _peer == null or not _has_net_peer():
 		return
@@ -111,22 +122,50 @@ func _process(delta: float) -> void:
 	if _send_timer <= 0.0:
 		_send_timer = STATE_SEND_INTERVAL
 		_send_local_state()
-
-func set_local_player(p: Node3D) -> void:
-	_local_player = p
+	_world_timer -= delta
+	if _world_timer <= 0.0:
+		_world_timer = WORLD_SEND_INTERVAL
+		_send_world_state()
 
 func _send_local_state() -> void:
 	if _local_player == null or not is_instance_valid(_local_player):
 		return
 	var state := {
 		"pos": _local_player.global_position,
-		"vel": _local_player.get("velocity") if _local_player is CharacterBody3D else Vector3.ZERO,
+		"rot": _local_player.rotation.y,
 		"health": Game.health
 	}
 	if _is_host:
 		rpc("_receive_state", 0, state)
 	else:
 		rpc_id(1, "_receive_state", multiplayer.get_unique_id(), state)
+
+func _send_world_state() -> void:
+	if not _is_host:
+		return
+	var vehicles := []
+	var vlist := get_tree().get_nodes_in_group("vehicle")
+	for i in vlist.size():
+		var v = vlist[i]
+		if v is Vehicle and (v as Vehicle).driver == null:
+			vehicles.append({
+				"i": i,
+				"pos": v.global_position,
+				"rot": v.rotation.y,
+				"hp": (v as Vehicle).health
+			})
+	var npcs := []
+	var nlist := get_tree().get_nodes_in_group("npc")
+	for i in nlist.size():
+		var n = nlist[i]
+		if n is NPC and (n as NPC).state != NPC.State.DEAD:
+			npcs.append({
+				"i": i,
+				"pos": n.global_position,
+				"rot": n.rotation.y,
+				"state": int((n as NPC).state)
+			})
+	rpc("_receive_world", vehicles, npcs)
 
 @rpc("any_peer", "unreliable")
 func _receive_state(sender_id: int, state: Dictionary) -> void:
@@ -144,6 +183,44 @@ func _apply_remote_state(peer_id: int, state: Dictionary) -> void:
 		var pos = state.get("pos", null)
 		if pos is Vector3:
 			p.global_position = p.global_position.lerp(pos, 0.35)
+		var rot = state.get("rot", null)
+		if rot != null:
+			p.rotation.y = lerp_angle(p.rotation.y, float(rot), 0.35)
+
+@rpc("authority", "unreliable")
+func _receive_world(vehicles: Array, npcs: Array) -> void:
+	_apply_world(vehicles, npcs)
+
+func _apply_world(vehicles: Array, npcs: Array) -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	for vdata in vehicles:
+		var idx: int = int(vdata.i)
+		var pos = vdata.get("pos", Vector3.ZERO)
+		var key := "v_%d" % idx
+		if not _remote_vehicles.has(key):
+			var v := _spawn_remote_vehicle(idx, scene)
+			if v:
+				_remote_vehicles[key] = v
+		var node: Node3D = _remote_vehicles.get(key)
+		if node and is_instance_valid(node):
+			node.global_position = node.global_position.lerp(pos, 0.3)
+			var rot = vdata.get("rot", 0.0)
+			node.rotation.y = lerp_angle(node.rotation.y, float(rot), 0.3)
+	for ndata in npcs:
+		var idx: int = int(ndata.i)
+		var pos = ndata.get("pos", Vector3.ZERO)
+		var key := "n_%d" % idx
+		if not _remote_npcs.has(key):
+			var n := _spawn_remote_npc(idx, scene)
+			if n:
+				_remote_npcs[key] = n
+		var node: Node3D = _remote_npcs.get(key)
+		if node and is_instance_valid(node):
+			node.global_position = node.global_position.lerp(pos, 0.3)
+			var rot = ndata.get("rot", 0.0)
+			node.rotation.y = lerp_angle(node.rotation.y, float(rot), 0.3)
 
 func _spawn_remote_player(peer_id: int) -> void:
 	var scene := get_tree().current_scene
@@ -159,6 +236,39 @@ func _spawn_remote_player(peer_id: int) -> void:
 	mesh.material_override = mat
 	scene.add_child(mesh)
 	_remote_players[peer_id] = mesh
+
+func _spawn_remote_vehicle(index: int, scene: Node3D) -> Node3D:
+	var list := get_tree().get_nodes_in_group("vehicle")
+	if index < list.size() and is_instance_valid(list[index]):
+		var src := list[index] as Node3D
+		var copy := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(1.9, 1.2, 4.2)
+		copy.mesh = bm
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.3, 0.3, 0.35)
+		copy.material_override = mat
+		scene.add_child(copy)
+		copy.global_position = src.global_position
+		return copy
+	return null
+
+func _spawn_remote_npc(index: int, scene: Node3D) -> Node3D:
+	var list := get_tree().get_nodes_in_group("npc")
+	if index < list.size() and is_instance_valid(list[index]):
+		var src := list[index] as Node3D
+		var copy := MeshInstance3D.new()
+		var cm := CapsuleMesh.new()
+		cm.radius = 0.32
+		cm.height = 1.7
+		copy.mesh = cm
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.55, 0.6, 0.7)
+		copy.material_override = mat
+		scene.add_child(copy)
+		copy.global_position = src.global_position
+		return copy
+	return null
 
 func _on_peer_connected(peer_id: int) -> void:
 	peer_connected.emit(peer_id)
