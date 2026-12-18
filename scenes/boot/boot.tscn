@@ -1,10 +1,6 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/boot.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/loading/slide1.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/loading/slide2.png" id="3"]
-[ext_resource type="Texture2D" path="res://assets/loading/slide3.png" id="4"]
-[ext_resource type="Texture2D" path="res://assets/loading/slide4.png" id="5"]
 
 [node name="Boot" type="Node"]
 script = ExtResource("1")
@@ -15,6 +11,7 @@ script = ExtResource("1")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+mouse_filter = 2
 color = Color(0.02, 0.03, 0.05, 1)
 
 [node name="Slide" type="Control" parent="CanvasLayer"]
@@ -28,15 +25,16 @@ mouse_filter = 2
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-texture = ExtResource("2")
+mouse_filter = 2
 expand_mode = 1
 stretch_mode = 6
+modulate = Color(1, 1, 1, 0)
 
 [node name="Image2" type="TextureRect" parent="CanvasLayer/Slide"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-texture = ExtResource("3")
+mouse_filter = 2
 expand_mode = 1
 stretch_mode = 6
 modulate = Color(1, 1, 1, 0)
@@ -45,7 +43,7 @@ modulate = Color(1, 1, 1, 0)
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-texture = ExtResource("4")
+mouse_filter = 2
 expand_mode = 1
 stretch_mode = 6
 modulate = Color(1, 1, 1, 0)
@@ -54,12 +52,12 @@ modulate = Color(1, 1, 1, 0)
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-texture = ExtResource("5")
+mouse_filter = 2
 expand_mode = 1
 stretch_mode = 6
 modulate = Color(1, 1, 1, 0)
 
-[node name="Gradient" type="ColorRect" parent="CanvasLayer"]
+[node name="Shade" type="ColorRect" parent="CanvasLayer"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
