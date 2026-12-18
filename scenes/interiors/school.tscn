@@ -1,10 +1,11 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/interaction/school_interior.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/interaction/school_floor_manager.gd" id="1"]
 
 [node name="School" type="Node3D"]
 script = ExtResource("1")
-floor_index = 0
-room_count = 4
+floor_count = 2
+classrooms_per_floor = 4
+floor_height = 3.2
 exit_scene = "res://scenes/world/main.tscn"
 exit_spawn = "spalnya"
