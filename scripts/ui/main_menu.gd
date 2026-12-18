@@ -6,21 +6,54 @@ extends Control
 @export var settings_btn_path: NodePath = ^"Center/VBox/Settings"
 @export var quit_btn_path: NodePath = ^"Center/VBox/Quit"
 @export var title_path: NodePath = ^"Center/Title"
-@export var background_path: NodePath = ^"Background"
+@export var bg_path: NodePath = ^"Background"
+@export var bg_image_path: NodePath = ^"BgImage"
+@export var bg_texture_path: String = "res://assets/loading/slide1.png"
+@export var bg_zoom_amount: float = 0.06
+@export var bg_zoom_time: float = 18.0
 
 const SETTINGS_SCENE := preload("res://scenes/ui/settings_menu.tscn")
 const MP_SCENE := preload("res://scenes/ui/multiplayer_menu.tscn")
 
 var _title: Label
 var _bg: ColorRect
-var _tween: Tween
+var _bg_image: TextureRect
 var _time: float = 0.0
 var _buttons: Array = []
+var _bg_tween: Tween
 
 func _ready() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	_title = get_node_or_null(title_path) as Label
-	_bg = get_node_or_null(background_path) as ColorRect
+	_bg = get_node_or_null(bg_path) as ColorRect
+	_bg_image = get_node_or_null(bg_image_path) as TextureRect
+	_setup_background()
+	_wire_buttons()
+	_animate_intro()
+
+func _setup_background() -> void:
+	if _bg_image == null:
+		return
+	if ResourceLoader.exists(bg_texture_path):
+		_bg_image.texture = load(bg_texture_path) as Texture2D
+		_bg_image.visible = true
+		_bg_image.modulate = Color(1, 1, 1, 1)
+		_bg_image.pivot_offset = _bg_image.size * 0.5
+		_start_bg_motion()
+	else:
+		_bg_image.visible = false
+
+func _start_bg_motion() -> void:
+	if _bg_image == null:
+		return
+	_bg_image.scale = Vector2(1.0, 1.0)
+	if _bg_tween and _bg_tween.is_valid():
+		_bg_tween.kill()
+	_bg_tween = create_tween().set_loops()
+	_bg_tween.tween_property(_bg_image, "scale", Vector2(1.0 + bg_zoom_amount, 1.0 + bg_zoom_amount), bg_zoom_time * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_bg_tween.tween_property(_bg_image, "scale", Vector2(1.0, 1.0), bg_zoom_time * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+func _wire_buttons() -> void:
 	var ng := get_node_or_null(new_game_btn_path) as Button
 	if ng:
 		ng.pressed.connect(_new_game)
@@ -38,10 +71,6 @@ func _ready() -> void:
 	if q:
 		q.pressed.connect(_quit)
 	_buttons = [ng, cont, mp, st, q]
-	_setup_buttons()
-	_animate_intro()
-
-func _setup_buttons() -> void:
 	for b in _buttons:
 		if b == null:
 			continue
@@ -82,7 +111,7 @@ func _process(delta: float) -> void:
 	if _title:
 		var pulse := 1.0 + sin(_time * 1.8) * 0.015
 		_title.scale = Vector2(pulse, pulse)
-	if _bg:
+	if _bg and (_bg_image == null or not _bg_image.visible):
 		var c := Color(0.05, 0.07, 0.12)
 		c.r += 0.02 + sin(_time * 0.6) * 0.015
 		c.g += 0.03 + sin(_time * 0.4 + 1.0) * 0.02
