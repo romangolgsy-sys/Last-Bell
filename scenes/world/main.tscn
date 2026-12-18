@@ -1,4 +1,4 @@
-[gd_scene load_steps=54 format=3]
+[gd_scene load_steps=55 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/day_night_cycle.gd" id="2"]
@@ -41,6 +41,7 @@
 [ext_resource type="Script" path="res://scripts/emergency/fire_report_hotkey.gd" id="42"]
 [ext_resource type="Script" path="res://scripts/racing/race_manager.gd" id="43"]
 [ext_resource type="Script" path="res://scripts/racing/race_placer.gd" id="44"]
+[ext_resource type="Script" path="res://scripts/world/world_recovery.gd" id="45"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.32, 0.53, 0.78, 1)
@@ -119,6 +120,9 @@ script = ExtResource("43")
 
 [node name="RacePlacer" type="Node3D" parent="."]
 script = ExtResource("44")
+
+[node name="WorldRecovery" type="Node" parent="."]
+script = ExtResource("45")
 
 [node name="TestWeaponPickup" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.4, -2)
