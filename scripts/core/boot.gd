@@ -1,15 +1,10 @@
 extends Node
 
 const MAIN_SCENE := "res://scenes/world/main.tscn"
-const MIN_BOOT_TIME := 4.5
-const HOLD_TIME := 2.6
-const FADE_TIME := 1.1
-const IMAGE_PATHS := [
-	"res://assets/loading/slide1.png",
-	"res://assets/loading/slide2.png",
-	"res://assets/loading/slide3.png",
-	"res://assets/loading/slide4.png"
-]
+const MIN_BOOT_TIME := 4.0
+const HOLD_TIME := 2.4
+const FADE_TIME := 1.0
+const LOADING_DIR := "res://assets/loading/"
 const TIPS := [
 	"Совет: не забывай есть — голод тикает сам.",
 	"Совет: полиция гаснет по таймеру, если залечь на дно.",
@@ -54,18 +49,49 @@ func _collect_images() -> void:
 	for c in images_root.get_children():
 		if c is TextureRect:
 			nodes.append(c)
-	var count := min(nodes.size(), IMAGE_PATHS.size())
+	var found_textures: Array = []
+	var dir := DirAccess.open(LOADING_DIR)
+	if dir:
+		dir.list_dir_begin()
+		var f := dir.get_next()
+		while f != "":
+			if not dir.current_is_dir():
+				var lower := f.to_lower()
+				if lower.ends_with(".png") or lower.ends_with(".jpg") or lower.ends_with(".jpeg") or lower.ends_with(".webp"):
+					if lower.find(".import") < 0:
+						var path := LOADING_DIR + f
+						var tex := _load_texture(path)
+						if tex:
+							found_textures.append(tex)
+			f = dir.get_next()
+		dir.list_dir_end()
+	if found_textures.is_empty():
+		for i in 4:
+			for ext in [".png", ".jpg", ".jpeg", ".webp"]:
+				var tex := _load_texture(LOADING_DIR + "slide%d%s" % [i + 1, ext])
+				if tex:
+					found_textures.append(tex)
+					break
+	found_textures.sort_custom(func(a, b): return false)
+	var count := min(nodes.size(), found_textures.size())
 	for i in count:
 		var img: TextureRect = nodes[i]
-		var path: String = IMAGE_PATHS[i]
+		img.texture = found_textures[i]
 		img.modulate.a = 0.0
-		if ResourceLoader.exists(path):
-			var tex := load(path) as Texture2D
-			if tex:
-				img.texture = tex
-				img.visible = true
-				_images.append(img)
-		img.pivot_offset = img.size * 0.5
+		img.visible = true
+		img.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_images.append(img)
+
+func _load_texture(path: String) -> Texture2D:
+	if ResourceLoader.exists(path):
+		var t := load(path) as Texture2D
+		if t:
+			return t
+	if FileAccess.file_exists(path):
+		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if img:
+			return ImageTexture.create_from_image(img)
+	return null
 
 func _start_slide(index: int) -> void:
 	if _images.is_empty():
@@ -80,14 +106,11 @@ func _start_slide(index: int) -> void:
 			var t_old := create_tween()
 			t_old.tween_property(other, "modulate:a", 0.0, FADE_TIME).set_trans(Tween.TRANS_SINE)
 	img.modulate.a = 0.0
-	img.scale = Vector2(1.12, 1.12)
-	img.position = Vector2(-40, -20)
+	img.scale = Vector2(1.1, 1.1)
 	var t_in := create_tween()
 	t_in.tween_property(img, "modulate:a", 1.0, FADE_TIME).set_trans(Tween.TRANS_SINE)
 	_zoom_tween = create_tween()
-	_zoom_tween.set_parallel(true)
 	_zoom_tween.tween_property(img, "scale", Vector2(1.0, 1.0), HOLD_TIME + FADE_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	_zoom_tween.tween_property(img, "position", Vector2(20, 10), HOLD_TIME + FADE_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_slide_timer = HOLD_TIME
 
 func _process(delta: float) -> void:
@@ -123,7 +146,7 @@ func _finish_boot() -> void:
 	rect.color = Color(0, 0, 0, 0)
 	rect.anchor_right = 1.0
 	rect.anchor_bottom = 1.0
-	rect.mouse_filter = 2
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fade_layer.add_child(rect)
 	var t := create_tween()
 	t.tween_property(rect, "color:a", 1.0, 0.6).set_trans(Tween.TRANS_SINE)
