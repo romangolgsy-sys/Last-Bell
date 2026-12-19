@@ -1,43 +1,50 @@
 extends Control
 
-@export var new_game_btn_path: NodePath = ^"Center/VBox/NewGame"
-@export var continue_btn_path: NodePath = ^"Center/VBox/Continue"
-@export var mp_btn_path: NodePath = ^"Center/VBox/Multiplayer"
-@export var settings_btn_path: NodePath = ^"Center/VBox/Settings"
-@export var quit_btn_path: NodePath = ^"Center/VBox/Quit"
-@export var title_path: NodePath = ^"Center/Title"
-@export var bg_image_path: NodePath = ^"BgImage"
-@export var bg_texture_path: String = "res://assets/loading/slide1.png"
-@export var bg_zoom_amount: float = 0.06
-@export var bg_zoom_time: float = 18.0
-
 const SETTINGS_SCENE := preload("res://scenes/ui/settings_menu.tscn")
 const MP_SCENE := preload("res://scenes/ui/multiplayer_menu.tscn")
+const BG_CANDIDATES := [
+	"res://assets/loading/slide1.png",
+	"res://assets/loading/slide1.jpg",
+	"res://assets/loading/slide1.jpeg",
+	"res://assets/loading/slide1.webp"
+]
 
 var _title: Label
 var _bg_image: TextureRect
 var _time: float = 0.0
-var _buttons: Array = []
 var _bg_tween: Tween
 
 func _ready() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-	_title = get_node_or_null(title_path) as Label
-	_bg_image = get_node_or_null(bg_image_path) as TextureRect
+	_title = find_child("Title", true, false) as Label
+	_bg_image = find_child("BgImage", true, false) as TextureRect
 	_setup_background()
 	_wire_buttons()
 
 func _setup_background() -> void:
 	if _bg_image == null:
 		return
-	if ResourceLoader.exists(bg_texture_path):
-		_bg_image.texture = load(bg_texture_path) as Texture2D
+	var tex := _load_first_texture(BG_CANDIDATES)
+	if tex:
+		_bg_image.texture = tex
 		_bg_image.visible = true
 		_bg_image.modulate = Color(1, 1, 1, 1)
 		_bg_image.pivot_offset = _bg_image.size * 0.5
 		_start_bg_motion()
 	else:
 		_bg_image.visible = false
+
+func _load_first_texture(paths: Array) -> Texture2D:
+	for p in paths:
+		if ResourceLoader.exists(p):
+			var t := load(p) as Texture2D
+			if t:
+				return t
+		if FileAccess.file_exists(p):
+			var img := Image.load_from_file(ProjectSettings.globalize_path(p))
+			if img:
+				return ImageTexture.create_from_image(img)
+	return null
 
 func _start_bg_motion() -> void:
 	if _bg_image == null:
@@ -46,44 +53,38 @@ func _start_bg_motion() -> void:
 	if _bg_tween and _bg_tween.is_valid():
 		_bg_tween.kill()
 	_bg_tween = create_tween().set_loops()
-	_bg_tween.tween_property(_bg_image, "scale", Vector2(1.0 + bg_zoom_amount, 1.0 + bg_zoom_amount), bg_zoom_time * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_bg_tween.tween_property(_bg_image, "scale", Vector2(1.0, 1.0), bg_zoom_time * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_bg_tween.tween_property(_bg_image, "scale", Vector2(1.06, 1.06), 9.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_bg_tween.tween_property(_bg_image, "scale", Vector2(1.0, 1.0), 9.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 func _wire_buttons() -> void:
-	var ng := get_node_or_null(new_game_btn_path) as Button
+	var ng := find_child("NewGame", true, false) as Button
 	if ng:
+		ng.disabled = false
+		ng.mouse_filter = Control.MOUSE_FILTER_STOP
 		ng.pressed.connect(_new_game)
-	var cont := get_node_or_null(continue_btn_path) as Button
+	var cont := find_child("Continue", true, false) as Button
 	if cont:
+		cont.mouse_filter = Control.MOUSE_FILTER_STOP
 		cont.pressed.connect(_continue)
 		cont.disabled = not SaveManager.has_save()
-	var mp := get_node_or_null(mp_btn_path) as Button
+	var mp := find_child("Multiplayer", true, false) as Button
 	if mp:
+		mp.disabled = false
+		mp.mouse_filter = Control.MOUSE_FILTER_STOP
 		mp.pressed.connect(_multiplayer)
-	var st := get_node_or_null(settings_btn_path) as Button
+	var st := find_child("Settings", true, false) as Button
 	if st:
+		st.disabled = false
+		st.mouse_filter = Control.MOUSE_FILTER_STOP
 		st.pressed.connect(_settings)
-	var q := get_node_or_null(quit_btn_path) as Button
+	var q := find_child("Quit", true, false) as Button
 	if q:
+		q.disabled = false
+		q.mouse_filter = Control.MOUSE_FILTER_STOP
 		q.pressed.connect(_quit)
-	_buttons = [ng, cont, mp, st, q]
-	for b in _buttons:
-		if b == null:
-			continue
-		b.modulate = Color(1, 1, 1, 1)
-		b.pivot_offset = b.size * 0.5
-		b.mouse_entered.connect(_on_btn_hover.bind(b))
-		b.mouse_exited.connect(_on_btn_unhover.bind(b))
-
-func _on_btn_hover(b: Button) -> void:
-	var t := create_tween()
-	t.tween_property(b, "scale", Vector2(1.06, 1.06), 0.12).set_trans(Tween.TRANS_SINE)
-	b.modulate = Color(1.0, 0.95, 0.8, 1.0)
-
-func _on_btn_unhover(b: Button) -> void:
-	var t := create_tween()
-	t.tween_property(b, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_SINE)
-	b.modulate = Color(1, 1, 1, 1)
+	for b in [ng, cont, mp, st, q]:
+		if b is Button:
+			b.modulate = Color(1, 1, 1, 1)
 
 func _process(delta: float) -> void:
 	_time += delta
